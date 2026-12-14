@@ -1,0 +1,38 @@
+{
+ "hi-in-podcaster-9": {
+  "sob": [
+   "sob1.wav",
+   "sob2.wav"
+  ],
+  "gasp": [
+   "gasp1.wav",
+   "gasp2.wav"
+  ]
+ },
+ "en-in-podcaster-6": {
+  "sob": [
+   "sob1.wav",
+   "sob2.wav"
+  ],
+  "gasp": [
+   "gasp1.wav",
+   "gasp2.wav"
+  ]
+ },
+ "en-in-csagent-8": {
+  "sob": [
+   "sob1.wav"
+  ],
+  "gasp": [
+   "gasp1.wav"
+  ]
+ },
+ "en-in-commercial-5": {
+  "sob": [
+   "sob1.wav"
+  ],
+  "gasp": [
+   "gasp1.wav"
+  ]
+ }
+}

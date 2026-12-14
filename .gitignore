@@ -1,0 +1,33 @@
+# Dependencies and builds
+node_modules/
+**/node_modules/
+.venv/
+**/.venv/
+__pycache__/
+*.pyc
+client/dist/
+phone/build/
+dist/
+release/
+
+# Private data: chats, faces, logs, keys, tokens (never commit)
+.data/
+*.env
+.env*
+hf-token.txt
+apikeys.txt
+*.keystore
+*.jks
+*.idsig
+.claude/settings.local.json
+
+# Big or personal media
+video/
+samples/
+odia-samples/
+tts-test/
+brand/old-*
+brand/old-phone/
+*.apk
+Sarha.lnk
+*.log

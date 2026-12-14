@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'" />
+<title>Sara</title>
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; font: 600 15px/1 "Segoe UI", "Nirmala UI", sans-serif; user-select: none; }
+  #border { position: fixed; inset: 0; border: 5px solid #ff3d57; opacity: 0; transition: opacity 0.4s; }
+  #border.on { opacity: 1; }
+  #border.work { border-color: #4fd8ff; }
+  #border.work #note { background: #4fd8ff; }
+  #note { position: absolute; top: 14px; left: 50%; translate: -50% 0; padding: 10px 18px; border-radius: 99px; background: #ff3d57; color: #14060a; white-space: nowrap; transition: opacity 0.8s; }
+</style>
+<div id="border"><span id="note">Sara can see this screen</span></div>
+<script src="pointer.js"></script>
+<script src="glass.js"></script>
+</html>

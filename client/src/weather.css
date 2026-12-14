@@ -1,0 +1,248 @@
+/* Sara Weather: sci-fi HUD. Patli chamakti lakeerein, kono par brackets, gol gauges, code jaise label. */
+.hud-weather {
+  --c: #4fd8ff;
+  --c2: #8ff0ff;
+  --c-soft: rgb(79 216 255 / 0.32);
+  --c-faint: rgb(79 216 255 / 0.12);
+  --warn: #ffb347;
+  --bad: #ff4d5e;
+  --ink: #dff8ff;
+  --dim: #6f9bb0;
+  --panel: rgb(1 12 22 / 0.66);
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  color: var(--ink);
+  font: 500 13px/1.35 var(--mono);
+  letter-spacing: 0.04em;
+  background: radial-gradient(ellipse 65% 70% at 50% 50%, #04202e 0%, #010812 55%, #000306 100%);
+  display: grid;
+  grid-template:
+    "top top top" auto
+    "left . right" minmax(0, 1fr)
+    "left dock right" auto
+    "left bottom right" auto
+    / minmax(260px, 300px) minmax(0, 1fr) minmax(260px, 300px);
+  gap: 12px;
+  padding: 16px 18px;
+  animation: hud-in 0.7s ease-out;
+}
+@keyframes hud-in { from { opacity: 0; filter: brightness(2.2) saturate(0); } }
+.hud-weather a { color: inherit; }
+.hud-globe, .hud-map { position: absolute; inset: 0; }
+.hud-map .maplibregl-canvas { filter: drop-shadow(0 0 40px rgb(79 216 255 / 0.18)); }
+
+/* Scanlines aur halki chamak */
+.hud-fx {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background:
+    repeating-linear-gradient(to bottom, rgb(143 240 255 / 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgb(0 3 8 / 0.7));
+}
+.hud-fx::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 120px; top: -120px;
+  background: linear-gradient(to bottom, transparent, rgb(79 216 255 / 0.06), transparent);
+  animation: hud-scan 7s linear infinite;
+}
+@keyframes hud-scan { to { top: 100%; } }
+.hud-frame i { position: absolute; z-index: 2; width: 34px; height: 34px; border: 0 solid var(--c); pointer-events: none; filter: drop-shadow(0 0 4px var(--c)); }
+.hud-frame i:nth-child(1) { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
+.hud-frame i:nth-child(2) { top: 8px; right: 8px; border-width: 2px 2px 0 0; }
+.hud-frame i:nth-child(3) { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
+.hud-frame i:nth-child(4) { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
+
+.hud-weather > header, .hud-weather > aside, .hud-weather > footer, .hud-dock, .hud-wait { position: relative; z-index: 3; min-height: 0; }
+
+/* Panna: kono par brackets */
+.hud-panel {
+  position: relative;
+  flex: none;
+  padding: 10px 14px 12px;
+  background: linear-gradient(180deg, rgb(4 26 40 / 0.7), var(--panel));
+  border: 1px solid var(--c-faint);
+  box-shadow: inset 0 0 24px rgb(79 216 255 / 0.06), 0 0 18px rgb(0 0 0 / 0.4);
+  backdrop-filter: blur(6px);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  animation: hud-panel-in 0.6s ease-out both;
+}
+.hud-panel::before, .hud-panel::after { content: ""; position: absolute; width: 12px; height: 12px; border: 0 solid var(--c); pointer-events: none; }
+.hud-panel::before { top: 0; left: 0; border-width: 2px 0 0 2px; }
+.hud-panel::after { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+@keyframes hud-panel-in { from { opacity: 0; transform: translateY(6px); clip-path: polygon(0 0, 0 0, 0 0, 0 0, 0 0, 0 0); } }
+.hud-panel > header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font: 700 11px/1 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--c); }
+.hud-panel > header::before { content: ""; width: 6px; height: 6px; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.hud-panel > header i { flex: 1; height: 1px; background: linear-gradient(90deg, var(--c-soft), transparent); }
+.hud-panel > header small { font-size: 9.5px; color: var(--dim); letter-spacing: 0.14em; }
+
+/* Upar ki patti */
+.hud-top { grid-area: top; display: flex; align-items: flex-start; gap: 18px; padding: 6px 10px 0; }
+.hud-title { flex: 1; min-width: 0; }
+.hud-kicker { display: flex; align-items: center; gap: 8px; font: 700 11px/1 var(--mono); letter-spacing: 0.3em; color: var(--c); }
+.live { width: 8px; height: 8px; border-radius: 50%; background: #3dff9a; box-shadow: 0 0 10px #3dff9a; animation: hud-blink 1.4s steps(2) infinite; }
+@keyframes hud-blink { 50% { opacity: 0.25; } }
+.hud-title h2 { margin: 6px 0 2px; font: 700 2.3rem/1 var(--hud); letter-spacing: 0.14em; color: #effcff; text-shadow: 0 0 18px rgb(79 216 255 / 0.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-sub { color: var(--dim); font-size: 11.5px; letter-spacing: 0.16em; }
+.hud-sub span { color: var(--c-soft); margin: 0 6px; }
+.hud-clock { display: flex; gap: 16px; padding: 6px 12px; border-left: 1px solid var(--c-soft); border-right: 1px solid var(--c-soft); }
+.hud-clock div { display: grid; }
+.hud-clock small { font-size: 9.5px; color: var(--dim); letter-spacing: 0.25em; }
+.hud-clock b { font: 600 1.15rem/1.1 var(--mono); color: var(--c2); font-variant-numeric: tabular-nums; text-shadow: 0 0 10px rgb(79 216 255 / 0.5); }
+.hud-tools { display: flex; gap: 6px; align-items: center; }
+.hud-btn {
+  display: grid; place-items: center; width: 36px; height: 36px; color: var(--c2);
+  border: 1px solid var(--c-soft); background: rgb(1 12 22 / 0.7);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition: background 0.2s, color 0.2s;
+}
+.hud-btn:hover { background: rgb(79 216 255 / 0.2); color: #fff; }
+.hud-search { position: relative; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; width: min(230px, 26vw); color: var(--c); border: 1px solid var(--c-soft); background: rgb(1 12 22 / 0.7); }
+.hud-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); font: 600 12px var(--mono); letter-spacing: 0.14em; }
+.hud-search input::placeholder { color: var(--dim); }
+.hud-search:focus-within { border-color: var(--c); box-shadow: 0 0 12px rgb(79 216 255 / 0.35); }
+.hud-search ul { position: absolute; top: 40px; left: -1px; right: -1px; margin: 0; padding: 4px; list-style: none; background: rgb(1 12 22 / 0.96); border: 1px solid var(--c-soft); }
+.hud-search li button { display: block; width: 100%; padding: 7px 8px; text-align: left; color: var(--ink); font: 12px var(--mono); }
+.hud-search li button:hover, .hud-search li button:focus-visible { background: rgb(79 216 255 / 0.16); }
+.hud-search li span { color: var(--dim); }
+
+.hud-wait { grid-area: 2 / 1 / 3 / 4; align-self: center; justify-self: center; font: 700 14px var(--mono); letter-spacing: 0.3em; color: var(--c); animation: hud-blink 1s steps(2) infinite; }
+
+/* Baayein aur daayein */
+.hud-left { grid-area: left; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; scrollbar-width: none; }
+.hud-right { grid-area: right; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; scrollbar-width: none; }
+.hud-left .hud-panel:nth-child(2), .hud-right .hud-panel:nth-child(2) { animation-delay: 0.12s; }
+.hud-right .hud-panel:nth-child(3) { animation-delay: 0.24s; }
+
+/* Taapmaan ka gauge */
+.hud-gauge { position: relative; width: 100%; max-width: 205px; margin: 0 auto; aspect-ratio: 1; }
+.hud-gauge svg { width: 100%; height: 100%; overflow: visible; }
+.g-ring { fill: none; stroke: var(--c-faint); stroke-width: 1; stroke-dasharray: 2 6; }
+.g-dash { fill: none; stroke: var(--c-soft); stroke-width: 1.2; stroke-dasharray: 40 10 4 10; }
+.spin-slow { transform-origin: center; animation: hud-spin 40s linear infinite; }
+.spin-back { transform-origin: center; animation: hud-spin 26s linear infinite reverse; }
+@keyframes hud-spin { to { rotate: 360deg; } }
+.t { stroke: rgb(79 216 255 / 0.18); stroke-width: 1.4; }
+.t.on { stroke: var(--c); filter: drop-shadow(0 0 2px var(--c)); }
+.g-track { fill: none; stroke: rgb(79 216 255 / 0.1); stroke-width: 6; }
+.g-fill { fill: none; stroke: var(--c); stroke-width: 6; stroke-linecap: butt; filter: drop-shadow(0 0 6px var(--c)); }
+.g-dot { fill: #fff; filter: drop-shadow(0 0 6px var(--c)); }
+.hud-gauge-mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px; }
+.hud-gauge-mid small { font-size: 10px; letter-spacing: 0.35em; color: var(--dim); }
+.hud-gauge-mid strong { font: 700 3.6rem/0.9 var(--hud); color: #fff; text-shadow: 0 0 20px rgb(79 216 255 / 0.7); }
+.hud-gauge-mid sup { font-size: 1rem; color: var(--c); margin-left: 2px; vertical-align: 1.6em; }
+.hud-gauge-mid span { font-size: 10.5px; letter-spacing: 0.2em; color: var(--c2); }
+.hud-gauge-ends { position: absolute; left: 14%; right: 14%; bottom: 8%; display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); }
+
+/* Telemetry: label, maan, khaanedaar patti */
+.hud-weather .hud-rows { margin: 0; display: grid; gap: 7px; text-align: left; }
+.hud-rows > div { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; }
+.hud-weather .hud-rows dt { font: 500 10px/1.3 var(--mono); letter-spacing: 0.2em; color: var(--dim); }
+.hud-weather .hud-rows dd { margin: 0; font: 700 12px/1.3 var(--mono); color: var(--ink); text-align: right; }
+.hud-weather .hud-rows .warn dd { color: var(--warn); }
+.hud-weather .hud-rows .bad dd { color: var(--bad); }
+.hud-bar { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; }
+.hud-bar i { height: 4px; background: rgb(79 216 255 / 0.1); }
+.hud-bar i.on { background: var(--c); box-shadow: 0 0 5px rgb(79 216 255 / 0.6); }
+.hud-bar.warn i.on { background: var(--warn); box-shadow: 0 0 5px rgb(255 179 71 / 0.6); }
+.hud-bar.bad i.on { background: var(--bad); box-shadow: 0 0 5px rgb(255 77 94 / 0.6); }
+
+/* Hawa */
+.hud-wind { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 12px; }
+.hud-wind svg { width: 112px; height: 112px; overflow: visible; }
+.w-ring { fill: none; stroke: var(--c-soft); stroke-width: 1; }
+.w-ring.dim { stroke: var(--c-faint); stroke-dasharray: 3 4; }
+.w-tick { stroke: rgb(79 216 255 / 0.4); stroke-width: 1; }
+.w-text { fill: var(--dim); font: 700 8px var(--mono); text-anchor: middle; }
+.w-needle { transition: rotate 1s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.w-needle path { fill: var(--c); filter: drop-shadow(0 0 4px var(--c)); }
+.w-needle line { stroke: var(--c); stroke-width: 1.5; }
+.hud-wind strong { font: 700 2.4rem/1 var(--hud); color: #fff; text-shadow: 0 0 14px rgb(79 216 255 / 0.6); }
+.hud-wind small { margin-left: 4px; color: var(--c); font-size: 10px; letter-spacing: 0.2em; }
+.hud-wind p { margin-top: 4px; font-size: 10.5px; letter-spacing: 0.14em; color: var(--dim); }
+
+/* Suraj */
+.hud-solar { display: block; width: 100%; height: auto; overflow: visible; }
+.s-track { fill: none; stroke: rgb(255 179 71 / 0.22); stroke-width: 1; stroke-dasharray: 3 4; }
+.s-done { fill: none; stroke: var(--warn); stroke-width: 2; filter: drop-shadow(0 0 4px var(--warn)); }
+.s-tick { stroke: rgb(255 179 71 / 0.4); stroke-width: 1; }
+.s-horizon { stroke: var(--c-soft); stroke-width: 1; }
+.s-glow { fill: var(--warn); opacity: 0.2; transform-box: fill-box; transform-origin: center; animation: hud-pulse 2.4s ease-in-out infinite; }
+.s-sun { fill: #ffe2a8; filter: drop-shadow(0 0 6px var(--warn)); }
+.s-sun.down { fill: var(--dim); filter: none; }
+@keyframes hud-pulse { 50% { scale: 1.5; opacity: 0.06; } }
+.hud-solar-times { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink); }
+.hud-solar-times span { display: grid; text-align: center; }
+.hud-solar-times small { font-size: 9px; letter-spacing: 0.22em; color: var(--dim); }
+
+/* 7 din */
+.hud-days { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.hud-days li { display: grid; grid-template-columns: 46px 18px 32px 26px 1fr 26px; align-items: center; gap: 6px; padding: 4px 0; font-size: 11.5px; border-bottom: 1px dashed rgb(79 216 255 / 0.1); color: var(--c2); }
+.hud-days li:last-child { border-bottom: 0; }
+.d-name { color: var(--ink); font-weight: 700; letter-spacing: 0.12em; font-size: 10.5px; }
+.d-rain { font-size: 10px; color: var(--dim); }
+.hud-weather .wet { color: #6cc7ff; font-weight: 700; }
+.d-lo { color: var(--dim); text-align: right; }
+.d-hi { color: #fff; font-weight: 700; }
+.d-range { position: relative; height: 4px; background: rgb(79 216 255 / 0.1); }
+.d-range i { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, var(--c), var(--warn)); box-shadow: 0 0 6px rgb(79 216 255 / 0.5); }
+
+/* Neeche: 24 ghante ka graph */
+.hud-bottom { grid-area: bottom; min-width: 0; }
+.hud-hours { padding-bottom: 8px; }
+.hud-chart { display: block; width: 100%; height: 92px; }
+.c-grid { stroke: rgb(79 216 255 / 0.08); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.c-rain { fill: rgb(108 199 255 / 0.35); }
+.c-area { fill: rgb(79 216 255 / 0.08); }
+.c-line { fill: none; stroke: var(--c); stroke-width: 2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px var(--c)); }
+.hud-hours-labels { position: relative; height: 66px; margin-top: -4px; }
+.hud-hours-labels div { position: absolute; top: 0; translate: -50% 0; display: grid; justify-items: center; gap: 1px; color: var(--c2); }
+.hud-hours-labels b { font: 700 12px var(--mono); color: #fff; }
+.hud-hours-labels small { font-size: 9.5px; color: var(--dim); }
+.hud-hours-labels time { font-size: 9.5px; letter-spacing: 0.14em; color: var(--dim); }
+
+/* Naqshe ki parat */
+.hud-dock { grid-area: dock; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hud-modes { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--c-soft); background: rgb(1 12 22 / 0.75); }
+.hud-modes button { padding: 6px 14px; font: 700 10.5px/1 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--dim); transition: background 0.2s, color 0.2s; }
+.hud-modes button:hover { color: var(--ink); }
+.hud-modes button.on { background: var(--c); color: #021018; box-shadow: 0 0 14px rgb(79 216 255 / 0.55); }
+.hud-credit { font-size: 9px; letter-spacing: 0.14em; color: rgb(111 155 176 / 0.75); text-align: center; }
+
+.hud-timeline { position: absolute; z-index: 4; left: 50%; translate: -50% 0; top: 118px; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border: 1px solid var(--c-soft); background: rgb(1 12 22 / 0.8); font: 700 10.5px var(--mono); letter-spacing: 0.16em; color: var(--c2); min-width: 300px; }
+.hud-timeline button { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--c-soft); color: var(--c); }
+.hud-timeline input { flex: 1; accent-color: var(--c); }
+
+/* Jagah par nishana */
+.hud-reticle { position: relative; width: 64px; height: 64px; pointer-events: none; }
+.hud-reticle svg { width: 100%; height: 100%; overflow: visible; }
+.hud-reticle .r1 { fill: none; stroke: var(--c); stroke-width: 1.5; stroke-dasharray: 3 4; opacity: 0.75; filter: drop-shadow(0 0 3px var(--c)); }
+.hud-reticle .r2 { fill: rgb(79 216 255 / 0.1); stroke: var(--c2); stroke-width: 1; transform-box: fill-box; transform-origin: center; animation: hud-breathe 3.2s ease-in-out infinite; }
+.hud-reticle .c { fill: #fff; filter: drop-shadow(0 0 5px var(--c)); }
+.hud-reticle .x { stroke: var(--c); stroke-width: 1.5; }
+@keyframes hud-breathe { 50% { scale: 1.18; opacity: 0.55; } }
+.hud-callout { position: absolute; left: 56px; top: -22px; display: grid; padding: 4px 10px 4px 12px; border-left: 2px solid var(--c); background: rgb(1 12 22 / 0.85); white-space: nowrap; }
+.hud-callout::before { content: ""; position: absolute; left: -26px; top: 50%; width: 24px; border-top: 1px solid var(--c); rotate: 35deg; transform-origin: right; }
+.hud-callout b { font: 700 1.1rem/1.1 var(--hud); color: #fff; text-shadow: 0 0 10px var(--c); }
+.hud-callout b:empty { display: none; }
+.hud-callout small { font: 700 9.5px var(--mono); letter-spacing: 0.2em; color: var(--c); }
+
+@media (max-height: 820px) {
+  .hud-gauge { max-width: 170px; }
+  .hud-weather .hud-rows { gap: 5px; }
+  .hud-chart { height: 70px; }
+}
+@media (max-width: 1100px) {
+  .hud-weather { grid-template: "top" auto "left" auto "dock" auto "right" auto "bottom" auto / 1fr; overflow-y: auto; }
+  .hud-left, .hud-right { overflow: visible; }
+  .hud-clock { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-weather, .hud-weather * { animation: none !important; }
+}
+.hud-legend { display: flex; align-items: center; gap: 8px; font: 700 9.5px var(--mono); letter-spacing: 0.18em; color: var(--c2); }
+.hud-legend i { width: 90px; height: 5px; background: linear-gradient(90deg, #444, #ddd, #3ccf5a, #f2e14b, #ff4d3d); }
+.hud-note { position: absolute; z-index: 5; top: 96px; left: 50%; transform: translateX(-50%); margin: 0; padding: 7px 14px; border: 1px solid var(--c2); background: rgba(2, 16, 24, 0.85); font: 700 10.5px var(--mono); letter-spacing: 0.2em; color: var(--c); animation: hud-blink 1s steps(2) 2; }
+.hud-btn:disabled { opacity: 0.6; cursor: progress; }
+/* Shahar ki suggestions sab panels ke upar dikhein */
+.hud-weather > header { z-index: 8; }

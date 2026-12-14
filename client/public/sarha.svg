@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="70%">
+      <stop offset="0" stop-color="#0f1d33"/>
+      <stop offset="1" stop-color="#04070d"/>
+    </radialGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7fe3ff"/>
+      <stop offset="0.55" stop-color="#38aaff"/>
+      <stop offset="1" stop-color="#ff7a2c"/>
+    </linearGradient>
+    <radialGradient id="core" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.35" stop-color="#bff2ff"/>
+      <stop offset="1" stop-color="#38aaff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <!-- bahar ke do-rang chhalle -->
+  <g fill="none" stroke-linecap="round" filter="url(#glow)">
+    <path d="M118 340 A160 160 0 0 1 256 96" stroke="#38aaff" stroke-width="14"/>
+    <path d="M394 172 A160 160 0 0 1 256 416" stroke="#ff7a2c" stroke-width="14"/>
+    <path d="M256 96 A160 160 0 0 1 360 136" stroke="#38aaff" stroke-width="5" opacity="0.7"/>
+    <path d="M256 416 A160 160 0 0 1 152 376" stroke="#ff7a2c" stroke-width="5" opacity="0.7"/>
+  </g>
+  <!-- S: awaaz ki lehar jaisa -->
+  <path d="M318 196 C318 162 290 146 256 146 C214 146 192 170 192 200 C192 236 226 246 256 256 C288 266 322 278 322 314 C322 346 296 366 256 366 C218 366 194 348 194 318"
+        fill="none" stroke="url(#s)" stroke-width="34" stroke-linecap="round" filter="url(#glow)"/>
+  <circle cx="256" cy="256" r="26" fill="url(#core)"/>
+  <circle cx="256" cy="256" r="9" fill="#ffffff"/>
+</svg>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'" />
+<title>Sara</title>
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; color: #e8f2f6; font: 400 17px/1.45 "Segoe UI", "Nirmala UI", sans-serif; user-select: none; }
+  main { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; height: calc(100% - 16px); margin: 8px; padding: 18px 22px 20px; border: 2px solid #4fd8ff; border-radius: 18px; background: #0a1119; box-shadow: 0 6px 8px rgb(0 0 0 / 0.4); }
+  h1 { margin: 0; color: #8fa5b0; font: inherit; }
+  #what { flex: 1; min-height: 0; margin: 0; overflow: auto; font-size: 20px; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+  div { display: flex; gap: 12px; }
+  button { flex: 1; min-height: 48px; border: 1px solid #2b4553; border-radius: 99px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+  button:hover { border-color: #4fd8ff; }
+  #yes { border-color: #4fd8ff; background: #4fd8ff; color: #041016; }
+  button:disabled { opacity: 0.45; cursor: default; }
+</style>
+<main>
+  <h1>Sara wants to do this:</h1>
+  <p id="what"></p>
+  <div><button id="no">Don't</button><button id="yes" disabled>Allow</button></div>
+</main>
+<script src="ask.js"></script>
+</html>

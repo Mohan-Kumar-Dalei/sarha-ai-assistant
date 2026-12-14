@@ -1,75 +1,41 @@
-# 🤖 SARHA — Web-Based AI Voice Assistant
+# Sara: your AI companion for Windows
 
-**SARHA** is a premium, full-stack AI voice assistant that bridges the gap between cloud intelligence and local system automation. Designed with a sleek, "Linear/Vercel" inspired cinematic dark theme, it provides a highly responsive neural interface for both conversational AI and hardware control.
+Sara is a desktop AI companion that talks with you by voice and sees you through the camera. She works on your PC for you.
 
----
+- **Voice calls** in Hindi, English, Hinglish, Odia and more, with moods and a personality (companion or professional assistant).
+- **Sees you**: recognises saved faces, notices smiles, laughter, sadness and anger, and guards your PC from strangers.
+- **Works for you**: researches the web, builds premium websites (React, MERN), opens apps and files, browses, and sets reminders.
+- **Extras**: live gold, silver and currency rates, weather, News TV and singing.
+- **Animated HUDs**: Reactor, Orb, Wave, Threads, Gyro, Console and Iris, each with its own power-on animation.
 
-## 🌟 Key Features
+## What you need
 
-### 🧠 Advanced AI Intelligence
-- **Cognitive Engine:** Powered by **Google Gemini API** for deep, context-aware reasoning.
-- **Neural Voice:** Integrated with **OpenAI TTS (TTS-1)** for high-fidelity, natural-sounding speech.
-- **Adaptive Resilience:** Built-in fallback to **Browser Native TTS** ensuring the assistant remains vocal even if neural streams are interrupted.
+- Windows 10 or 11 (64-bit)
+- A free Google Gemini API key from https://aistudio.google.com/apikey. Each user uses their own key.
+- Optional: a free Brave Search API key, for better web research.
 
-### 🎙️ Voice & Audio Interface
-- **STT (Speech-to-Text):** Real-time, continuous voice recognition using the **Web Speech API**.
-- **Visual Dynamics:** Interactive HUD with real-time audio visualizers and glowing status indicators (Active, Processing, Sleeping).
+## Run from source
 
-### 🕸️ Web Automation & Data
-- **Live Intelligence:** Uses **Puppeteer** (Headless Browser) to fetch real-time data from the web.
-- **Smart Weather:** Dual-layer weather engine using `wttr.in` API and Google search scraping fallback.
-- **Media Automation:** Automated search and playback protocols for **YouTube** and **Spotify**.
-
-### 💻 System Control (Local Mode Only)
-- **App Launcher:** Open desktop applications like **Chrome, VS Code, Notepad,** and **WhatsApp** directly via voice.
-- **OS Operations:** Execute system-level tasks including **Shutdown** and **Task Killing** using Node.js `child_process`.
-- **Hybrid Security:** Smart environment detection locks hardware features behind a premium modal when running on cloud platforms (like Render).
-
----
-
-## 🛠️ Tech Stack
-
-- **Frontend:** React.js (Vite), Tailwind CSS, Lucide Icons.
-- **Backend:** Node.js, Express.js.
-- **Database:** MongoDB Atlas (Cloud Storage).
-- **Automation:** Puppeteer, Node OS module.
-- **AI/ML:** Google Gemini API, OpenAI TTS API.
-
----
-
-## 🚀 Getting Started (Local Installation)
-
-To unlock the full potential of SARHA (including system-level commands), follow these steps to run it on your machine:
-
-### 1️⃣ Clone the Repository
-```bash
-git clone [https://github.com/Mohan-Kumar-Dalei/sarha-ai-assistant.git](https://github.com/Mohan-Kumar-Dalei/sarha-ai-assistant.git)
-cd sarha-ai-assistant
-```
-### 2️⃣ Install Backend Dependencies
-```bash
-cd backend
+```powershell
 npm install
+python -m venv ai\.venv
+ai\.venv\Scripts\pip install -r ai\requirements.txt
+npm run app
 ```
-3️⃣ Install Frontend Dependencies
-```bash
-cd frontend
-npm install
-```
-4️⃣ Set Up Environment Variables(.env) in backend folder
-```bash
-PORT=5000
-MONGODB_URI=your_mongodb_connection_string
-GEMINI_API_KEY=your_gemini_api_key
-OPENAI_API_KEY=your_openai_api_key
-JWT_SECRET - To find jwt secret key then go to this website https://jwtsecrets.com/ generate the key copy it and paste it in your .env file
-example:- JWT_SECRET = "yout jwt secret key"
-```
-5️⃣ Launch SARHA
-```bash
-Run the backend and frontend
-backend:- nodemon server.js
-frontend: npm run dev 
 
-Visit http://localhost:5173
-```
+For now you also need MongoDB running locally (`mongodb://127.0.0.1:27017`), and your key set as `GEMINI_API_KEY`. A Windows installer with a first-run setup screen is coming, so you won't need either of these. Your chats, memories and saved faces stay on your own PC.
+
+## Project layout
+
+| Folder | What it is |
+| --- | --- |
+| `electron/` | Desktop app: window, tray, PC control, projects |
+| `client/` | The interface (React + Vite): HUDs, chat, camera, face recognition |
+| `server/` | Local Node server: chat history, memories, reminders |
+| `ai/` | Python AI server: Gemini Live voice, research, website builder |
+| `phone/` | Android companion app |
+| `brand/` | Logo and icons |
+
+## Privacy
+
+Nothing personal is stored in this repository. API keys, chats, faces and logs live only in your local `.data` folder, which is never uploaded.

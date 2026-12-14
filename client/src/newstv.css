@@ -1,0 +1,65 @@
+/* Sara News TV: weather wale HUD jaisa, beech mein TV screen */
+.hud-weather.hud-tv {
+  grid-template:
+    "top top top" auto
+    "left stage right" minmax(0, 1fr)
+    "ticker ticker ticker" auto
+    "credit credit credit" auto
+    / minmax(250px, 300px) minmax(0, 1fr) minmax(230px, 270px);
+  background: radial-gradient(ellipse 60% 65% at 50% 45%, #062636 0%, #010812 60%, #000306 100%);
+}
+.hud-weather.hud-tv > main, .hud-tv > footer, .hud-tv > .tv-credit { position: relative; z-index: 3; min-height: 0; }
+.hud-weather.hud-tv .hud-left { grid-area: left; display: flex; flex-direction: column; min-height: 0; }
+.hud-weather.hud-tv .hud-right { grid-area: right; display: flex; flex-direction: column; min-height: 0; }
+.hud-weather.hud-tv .hud-left .hud-panel, .hud-tv .hud-right .hud-panel { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+
+.tv-empty { margin: auto; font: 700 12px var(--mono); letter-spacing: 0.3em; color: var(--c); animation: hud-blink 1s steps(2) infinite; text-align: center; }
+
+/* Surkhiyan */
+.tv-heads ol { margin: 0; padding: 0; list-style: none; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--c-soft) transparent; }
+.tv-heads li { display: grid; grid-template-columns: 24px 1fr; gap: 2px 8px; padding: 8px 0; border-bottom: 1px dashed var(--c-faint); }
+.tv-heads li b { grid-row: span 2; font: 700 12px var(--mono); color: var(--warn); }
+.tv-heads li span { font: 500 12.5px/1.4 "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif; color: var(--ink); letter-spacing: 0; }
+.tv-heads li small { font-size: 9.5px; color: var(--dim); letter-spacing: 0.14em; }
+
+/* TV */
+.tv-stage { grid-area: stage; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
+.tv-screen {
+  position: relative; width: 100%; max-height: 100%; aspect-ratio: 16 / 9; display: grid;
+  background: #000; border: 1px solid var(--c-soft);
+  box-shadow: 0 0 0 4px rgb(1 12 22 / 0.8), 0 0 40px rgb(79 216 255 / 0.22), inset 0 0 30px rgb(79 216 255 / 0.08);
+}
+.tv-stage .tv-screen { width: min(100%, calc((100vh - 300px) * 16 / 9)); }
+.tv-screen iframe { width: 100%; height: 100%; border: 0; display: block; }
+.tv-corner { position: absolute; width: 22px; height: 22px; border: 0 solid var(--c); pointer-events: none; filter: drop-shadow(0 0 4px var(--c)); }
+.tv-corner.tl { top: -7px; left: -7px; border-width: 2px 0 0 2px; }
+.tv-corner.br { bottom: -7px; right: -7px; border-width: 0 2px 2px 0; }
+.tv-live { position: absolute; top: -11px; right: 18px; padding: 2px 8px; font: 700 10px var(--mono); letter-spacing: 0.2em; color: #fff; background: var(--bad); box-shadow: 0 0 12px rgb(255 77 94 / 0.6); }
+.tv-onair { display: flex; align-items: baseline; gap: 10px; margin: 0; max-width: min(100%, 900px); font: 500 13px/1.4 "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif; color: var(--ink); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tv-onair small { flex: none; font: 700 10px var(--mono); letter-spacing: 0.24em; color: var(--warn); }
+
+/* Channel list */
+.tv-list ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--c-soft) transparent; }
+.tv-list button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 8px; text-align: left; color: var(--ink); border: 1px solid transparent; transition: background 0.2s, border-color 0.2s; }
+.tv-list button:hover:not(:disabled) { background: rgb(79 216 255 / 0.1); border-color: var(--c-faint); }
+.tv-list button[aria-checked="true"] { background: rgb(79 216 255 / 0.16); border-color: var(--c); box-shadow: inset 3px 0 0 var(--c); }
+.tv-list button:disabled { opacity: 0.4; cursor: not-allowed; }
+.tv-list i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+.tv-list i.on { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+.tv-list span { flex: 1; min-width: 0; display: grid; }
+.tv-list b { font: 700 12px var(--mono); letter-spacing: 0.08em; }
+.tv-list small { font: 10.5px/1.3 "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-list em { flex: none; font: 700 9px var(--mono); font-style: normal; letter-spacing: 0.14em; color: var(--c2); padding: 2px 4px; border: 1px solid var(--c-faint); }
+
+/* Neeche chalti patti */
+.tv-ticker { grid-area: ticker; display: flex; align-items: stretch; height: 34px; border: 1px solid var(--c-soft); background: rgb(1 12 22 / 0.85); overflow: hidden; }
+.tv-ticker strong { flex: none; display: grid; place-items: center; padding: 0 14px; font: 700 11px var(--mono); letter-spacing: 0.24em; color: #fff; background: var(--bad); clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); padding-right: 22px; }
+.tv-ticker div { flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: center; }
+.tv-ticker p { margin: 0; padding-left: 100%; white-space: pre; font: 500 13px "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif; color: var(--ink); animation: tv-roll linear infinite; }
+.tv-ticker:hover p { animation-play-state: paused; }
+@keyframes tv-roll { to { transform: translateX(-100%); } }
+.tv-credit { grid-area: credit; margin: 0; text-align: center; font-size: 9.5px; letter-spacing: 0.16em; color: var(--dim); text-transform: uppercase; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-ticker p { animation: none; padding-left: 12px; }
+}

@@ -1,8 +1,36 @@
 {
-    "name": "sarha-ai-assistant",
-    "version": "1.0.0",
-    "scripts": {
-        "build": "./render-build.sh",
-        "start": "node backend/server.js"
-    }
+  "name": "sarha",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "app": "vite build client && electron .",
+    "dev": "concurrently -k -n ai,server,web -c yellow,green,cyan \"npm:ai\" \"npm:server\" \"npm:web\"",
+    "ai": "ai\\.venv\\Scripts\\python.exe -m uvicorn main:app --app-dir ai --host 127.0.0.1 --port 8000 --no-access-log",
+    "server": "node --watch-path=server server/index.js",
+    "web": "vite client",
+    "build": "vite build client"
+  },
+  "dependencies": {
+    "@fontsource/mukta": "^5.3.1",
+    "@fontsource/rajdhani": "^5.3.1",
+    "@vladmandic/face-api": "^1.7.15",
+    "@vladmandic/human": "^3.3.6",
+    "express": "^5.3.0",
+    "lucide-react": "^1.90.0",
+    "maplibre-gl": "^5.24.1",
+    "mongoose": "^9.13.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "electron": "^45.7.0",
+    "vite": "^8.4.2"
+  },
+  "main": "electron/main.js"
 }
