@@ -40,7 +40,7 @@ foreach ($d in @(@{ n = "mdpi"; s = 48 }, @{ n = "hdpi"; s = 72 }, @{ n = "xhdpi
 
 & "$bt\aapt2.exe" compile --dir (Join-Path $here "res") -o "$out\res.zip"
 if ($LASTEXITCODE) { throw "aapt2 compile failed" }
-& "$bt\aapt2.exe" link -I $jar --manifest (Join-Path $here "AndroidManifest.xml") -o "$out\base.apk" --java "$out\gen" "$out\res.zip" --min-sdk-version 26 --target-sdk-version 35 --version-code 2 --version-name 1.1
+& "$bt\aapt2.exe" link -I $jar --manifest (Join-Path $here "AndroidManifest.xml") -o "$out\base.apk" --java "$out\gen" "$out\res.zip" --min-sdk-version 26 --target-sdk-version 35 --version-code 3 --version-name 1.2
 if ($LASTEXITCODE) { throw "aapt2 link failed" }
 
 $java = Get-ChildItem (Join-Path $here "src"), "$out\gen" -Recurse -Filter *.java | ForEach-Object FullName
