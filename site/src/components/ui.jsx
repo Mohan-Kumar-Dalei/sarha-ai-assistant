@@ -39,7 +39,7 @@ export function Button({ variant = "primary", size = "lg", className = "", child
       {...rest}
     >
       {variant === "primary" && (
-        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-white/35 blur-md animate-sheen" />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 animate-sheen motion-reduce:hidden bg-[linear-gradient(105deg,transparent_30%,rgb(255_255_255/0.18)_42%,rgb(255_255_255/0.5)_50%,rgb(255_255_255/0.18)_58%,transparent_70%)]" />
       )}
       <span className="relative inline-flex items-center gap-2.5">{children}</span>
     </a>
