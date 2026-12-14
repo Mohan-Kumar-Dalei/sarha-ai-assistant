@@ -82,7 +82,7 @@ export function DownloadCta() {
 }
 
 const FAQ = [
-  ["Is Sara free?", "Yes. Sara is free, and Gemini, Pinecone and ngrok all have free plans. Free Gemini keys have daily limits, so on a very busy day a few features (like singing) may pause until the next day."],
+  ["Is Sara free?", "Yes. Sara is free, and Gemini, Pinecone, OpenRouter and ngrok all have free plans. Free Gemini keys have daily limits, so on a very busy day a few features (like singing) may pause until the next day."],
   ["Where do my chats and photos go?", "Chats, memories, reminders and saved faces stay on your PC, in Sara's own folder. What you say is sent to Google Gemini to get an answer. Pinecone stores only number codes of memories, not the words."],
   ['Why does Windows say "Windows protected your PC"?', "New apps without a paid code-signing certificate show this warning. Click More info, then Run anyway. Only download Sara from this page or its GitHub page."],
   ["Do I need to install MongoDB, Python or Node.js?", "No. The installer brings everything: Sara's own database, Python, Node.js and the face models. You only paste your keys."],

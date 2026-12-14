@@ -83,8 +83,16 @@
             <button type="button" class="link" data-link="pinecone">Get a free key at Pinecone</button>
           </section>
 
+          <section>
+            <div class="head"><span class="num">3</span><h2><label for="openrouter">OpenRouter API key</label></h2><span class="tag">Backup brain</span></div>
+            <p class="hint">When Gemini is busy, Sara uses free OpenRouter models for research and building websites. Optional; the free models are enough.</p>
+            <input id="openrouter" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-…" aria-describedby="openrouter-err" />
+            <p class="err" id="openrouter-err" role="alert"></p>
+            <button type="button" class="link" data-link="openrouter">Get a free key at OpenRouter</button>
+          </section>
+
           <section id="mongo-box">
-            <div class="head"><span class="num">3</span><h2>MongoDB on this PC</h2><span class="tag req">Required</span></div>
+            <div class="head"><span class="num">4</span><h2>MongoDB on this PC</h2><span class="tag req">Required</span></div>
             <p class="hint">Sara keeps your chats, memories and reminders in MongoDB, on your own PC. Install "MongoDB Community Server" and keep "Install as a Service" ticked.</p>
             <div class="status" id="mongo" data-ok="">
               <i class="dot"></i><span id="mongo-text">Checking…</span>
@@ -95,7 +103,7 @@
           </section>
 
           <section id="node-box">
-            <div class="head"><span class="num">4</span><h2>Node.js</h2><span class="tag">For building websites</span></div>
+            <div class="head"><span class="num">5</span><h2>Node.js</h2><span class="tag">For building websites</span></div>
             <p class="hint">Sara builds React and MERN websites for you with Node.js. Everything else works without it.</p>
             <div class="status" id="node" data-ok="">
               <i class="dot"></i><span id="node-text">Checking…</span>
@@ -141,17 +149,19 @@
         }
         if (s.hasGemini) $("gemini").placeholder = "Saved. Paste a new key to change it";
         if (s.hasPinecone) $("pinecone").placeholder = "Saved. Paste a new key to change it";
+        if (s.hasOpenRouter) $("openrouter").placeholder = "Saved. Paste a new key to change it";
       });
       setInterval(() => !$("mongo-box").hidden && $("mongo").dataset.ok !== "true" && recheck(), 4000);
 
       $("form").addEventListener("submit", async (e) => {
         e.preventDefault();
-        for (const f of ["gemini", "pinecone", "mongo"]) $(`${f}-err`).textContent = "";
+        for (const f of ["gemini", "pinecone", "openrouter", "mongo"]) $(`${f}-err`).textContent = "";
         $("gemini").removeAttribute("aria-invalid");
         $("pinecone").removeAttribute("aria-invalid");
+        $("openrouter").removeAttribute("aria-invalid");
         $("go").disabled = true;
         $("go").textContent = "Checking your keys…";
-        const res = await window.setup.save({ gemini: $("gemini").value, pinecone: $("pinecone").value });
+        const res = await window.setup.save({ gemini: $("gemini").value, pinecone: $("pinecone").value, openrouter: $("openrouter").value });
         if (res?.ok) {
           $("go").textContent = "All set";
           $("done").textContent = "Starting Sara…";

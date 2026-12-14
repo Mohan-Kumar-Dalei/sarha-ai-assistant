@@ -8,3 +8,4 @@ export const PINECONE = "https://app.pinecone.io/";
 export const MONGO = "https://www.mongodb.com/try/download/community";
 export const NGROK = "https://dashboard.ngrok.com/signup";
 export const NODE = "https://nodejs.org/en/download";
+export const OPENROUTER = "https://openrouter.ai/settings/keys";

@@ -1,5 +1,6 @@
 /**
- * Pehli baar ki setup screen: user apni Gemini key (zaroori) aur Pinecone key (yaadon ke liye) daalta hai,
+ * Pehli baar ki setup screen: user apni Gemini key (zaroori), Pinecone key (yaadon ke liye) aur OpenRouter key
+ * (research/website mein Gemini atke to bachaav) daalta hai,
  * aur dekhta hai ki MongoDB is PC par chal raha hai. Keys sirf isi PC par, Windows ki taala-chaabi
  * (safeStorage) se band karke rakhi jaati hain; kabhi log nahi hoti.
  */
@@ -24,9 +25,9 @@ function load() {
       if (raw.locked && safeStorage.isEncryptionAvailable()) return safeStorage.decryptString(Buffer.from(v, "base64"));
       return raw.locked ? "" : v;
     };
-    return { gemini: open(raw.gemini), pinecone: open(raw.pinecone) };
+    return { gemini: open(raw.gemini), pinecone: open(raw.pinecone), openrouter: open(raw.openrouter) };
   } catch {
-    return { gemini: "", pinecone: "" };
+    return { gemini: "", pinecone: "", openrouter: "" };
   }
 }
 
@@ -34,13 +35,13 @@ function save(keys) {
   const locked = safeStorage.isEncryptionAvailable();
   const close = (v) => (!v ? "" : locked ? safeStorage.encryptString(v).toString("base64") : v);
   fs.mkdirSync(opts.data, { recursive: true });
-  fs.writeFileSync(file(), JSON.stringify({ locked, gemini: close(keys.gemini), pinecone: close(keys.pinecone) }), { mode: 0o600 });
+  fs.writeFileSync(file(), JSON.stringify({ locked, gemini: close(keys.gemini), pinecone: close(keys.pinecone), openrouter: close(keys.openrouter) }), { mode: 0o600 });
 }
 
 /** Python ko di jaane wali keys (jo setup screen par daali gayi). */
 export function keyEnv() {
   const k = load();
-  return { ...(k.gemini && { GEMINI_API_KEY: k.gemini }), ...(k.pinecone && { PINECONE_API_KEY: k.pinecone }) };
+  return { ...(k.gemini && { GEMINI_API_KEY: k.gemini }), ...(k.pinecone && { PINECONE_API_KEY: k.pinecone }), ...(k.openrouter && { OPENROUTER_API_KEY: k.openrouter }) };
 }
 
 /** Gemini key kahin se mil rahi hai? (setup screen, ya developer ki apni .env / keys file) */
@@ -98,7 +99,19 @@ async function checkPinecone(key) {
   }
 }
 
+async function checkOpenRouter(key) {
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/key", { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(12000) });
+    if (res.ok) return "";
+    if ([401, 403].includes(res.status)) return "OpenRouter didn't accept this key. Copy it again from openrouter.ai.";
+    return `OpenRouter answered with an error (${res.status}). Try again in a minute.`;
+  } catch {
+    return "Couldn't reach OpenRouter. Check your internet and try again.";
+  }
+}
+
 const LINKS = {
+  openrouter: "https://openrouter.ai/settings/keys",
   gemini: "https://aistudio.google.com/apikey",
   pinecone: "https://app.pinecone.io/",
   mongo: "https://www.mongodb.com/try/download/community",
@@ -113,7 +126,7 @@ export function open({ again = false } = {}) {
   return new Promise((done) => {
     const win = new BrowserWindow({
       width: 620,
-      height: opts.bundledDb && opts.bundledNode ? 640 : 900, // ek-click installer mein sirf keys
+      height: opts.bundledDb && opts.bundledNode ? 860 : 1000, // ek-click installer mein sirf keys
       resizable: false,
       maximizable: false,
       title: "Set up Sara",
@@ -129,7 +142,7 @@ export function open({ again = false } = {}) {
         if (!mine(e)) return null;
         const k = load();
         const [mongo, node] = await Promise.all([opts.bundledDb || mongoUp(), opts.bundledNode ? "included" : nodeUp()]);
-        return { again, mongo, node, bundledDb: opts.bundledDb, bundledNode: opts.bundledNode, hasGemini: Boolean(k.gemini), hasPinecone: Boolean(k.pinecone) };
+        return { again, mongo, node, bundledDb: opts.bundledDb, bundledNode: opts.bundledNode, hasGemini: Boolean(k.gemini), hasPinecone: Boolean(k.pinecone), hasOpenRouter: Boolean(k.openrouter) };
       },
       "setup:mongo": async (e) => (mine(e) ? mongoUp() : false),
       "setup:node": async (e) => (mine(e) ? nodeUp() : ""),
@@ -141,8 +154,10 @@ export function open({ again = false } = {}) {
         const old = load();
         const gemini = String(form?.gemini ?? "").trim() || old.gemini;
         const pinecone = String(form?.pinecone ?? "").trim() || old.pinecone;
+        const openrouter = String(form?.openrouter ?? "").trim() || old.openrouter;
         if (!/^[\w.-]{30,}$/.test(gemini)) return { field: "gemini", error: "Paste your Gemini API key. It is a long code that often starts with AIza." };
         if (pinecone && !/^[\w-]{20,}$/.test(pinecone)) return { field: "pinecone", error: "That doesn't look like a Pinecone key. It usually starts with pcsk_." };
+        if (openrouter && !/^sk-or-[\w-]{20,}$/.test(openrouter)) return { field: "openrouter", error: "That doesn't look like an OpenRouter key. It starts with sk-or-." };
         if (gemini !== old.gemini) {
           const bad = await checkGemini(gemini);
           if (bad) return { field: "gemini", error: bad };
@@ -151,8 +166,12 @@ export function open({ again = false } = {}) {
           const bad = await checkPinecone(pinecone);
           if (bad) return { field: "pinecone", error: bad };
         }
+        if (openrouter && openrouter !== old.openrouter) {
+          const bad = await checkOpenRouter(openrouter);
+          if (bad) return { field: "openrouter", error: bad };
+        }
         if (!opts.bundledDb && !(await mongoUp())) return { field: "mongo", error: "MongoDB isn't running yet. Install it (see step 3), then press Check again." };
-        save({ gemini, pinecone });
+        save({ gemini, pinecone, openrouter });
         saved = true;
         setTimeout(() => win.close(), 600);
         return { ok: true };

@@ -1,11 +1,12 @@
-import { Monitor, KeyRound, Brain, Smartphone, PackageCheck } from "lucide-react";
+import { Monitor, KeyRound, Brain, Smartphone, PackageCheck, Sparkles } from "lucide-react";
 import { Ext, Reveal, SectionHead } from "./ui.jsx";
-import { GEMINI, NGROK, PINECONE } from "../links.js";
+import { GEMINI, NGROK, OPENROUTER, PINECONE } from "../links.js";
 
 const NEEDS = [
   [Monitor, true, "Windows 10 or 11", <>64-bit PC with a mic. A webcam is optional but recommended.</>],
   [KeyRound, true, "Gemini API key", <>Sara's brain and voice. Free from <Ext href={GEMINI}>Google AI Studio</Ext>.</>],
   [Brain, false, "Pinecone API key", <>Long-term memory search in any language. Free plan at <Ext href={PINECONE}>pinecone.io</Ext>.</>],
+  [Sparkles, false, "OpenRouter API key", <>A backup brain for research and building websites when Gemini is busy. Free at <Ext href={OPENROUTER}>openrouter.ai</Ext>.</>],
   [PackageCheck, "included", "Everything else", <>Database (MongoDB), Python, Node.js and the face models come inside the installer. Nothing extra to install.</>],
   [Smartphone, false, "ngrok account", <>Only for the phone app: a secure link to your PC. Free at <Ext href={NGROK}>ngrok.com</Ext>.</>],
 ];
@@ -13,8 +14,9 @@ const NEEDS = [
 const STEPS = [
   ["Get your Gemini key", <>Open <Ext href={GEMINI}>Google AI Studio</Ext>, sign in with Google, press <b>Create API key</b> and copy it. Keep it private, like a password.</>],
   ["Get your Pinecone key", <>Sign up at <Ext href={PINECONE}>Pinecone</Ext> (free Starter plan), open <b>API Keys</b> and copy the key. Sara creates her memory index by herself.</>],
+  ["Get your OpenRouter key (optional)", <>Sign in at <Ext href={OPENROUTER}>OpenRouter</Ext> with Google or GitHub, open <b>Settings → Keys</b>, press <b>Create Key</b>, give it any name and copy the key (it starts with <b>sk-or-</b>). No payment needed: Sara only uses the free models, as a backup when Gemini is busy.</>],
   ["Download and install Sara", <>Download <b>Sara-Setup.exe</b> and run it. It installs everything Sara needs in one go: database, Python, Node.js and all models. Windows may say <b>"Windows protected your PC"</b> because Sara is new and not code-signed yet. Click <b>More info</b>, then <b>Run anyway</b>, and finish the installer.</>],
-  ["First start: paste your keys", <>Sara opens a welcome screen. Paste your <b>Gemini</b> and <b>Pinecone</b> keys and press <b>Start Sara</b>. To change keys later: tray icon → <b>API keys…</b></>],
+  ["First start: paste your keys", <>Sara opens a welcome screen. Paste your <b>Gemini</b> key (and <b>Pinecone</b> and <b>OpenRouter</b>, if you have them) and press <b>Start Sara</b>. To change keys later: tray icon → <b>API keys…</b></>],
   ["Allow mic and camera, and say hi", <>Allow the microphone (and the camera, if you like), then say <b>"Hi Sara"</b>. To teach her your face, turn the camera on and say <b>"Sara, mera chehra yaad rakho"</b> ("remember my face"). Want a different name for her? Change it in <b>Settings → You → Her name</b>, and she answers to that name from then on.</>],
 ];
 
@@ -25,7 +27,7 @@ export function Needs() {
         <SectionHead eyebrow="Before you start" title="What you need">
           Everything here has a free plan. Your keys stay on your own PC and are never sent anywhere else.
         </SectionHead>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {NEEDS.map(([Icon, must, title, text], i) => (
             <Reveal key={title} delay={i * 60} className="glass p-6">
               <div className="flex items-center justify-between">

@@ -14,6 +14,7 @@ Sara is a desktop AI companion that talks with you by voice and sees you through
    - Windows may warn that the app is new. Click **More info**, then **Run anyway**.
    - The installer brings everything Sara needs: her own MongoDB database, Python, Node.js and the face models.
 2. On first start, paste your **Gemini API key** (free from https://aistudio.google.com/apikey).
+   - Optionally add an **OpenRouter API key** (https://openrouter.ai/settings/keys): a backup brain for research and websites.
    - Optionally also paste a **Pinecone API key** for long-term memory.
 3. Allow the mic and say "Hi Sara".
    - Want another name for her? Change it in Settings → You → Her name.
