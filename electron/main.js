@@ -53,7 +53,10 @@ if (NODE_DIR && fs.existsSync(path.join(NODE_DIR, "node.exe"))) {
 
 fs.mkdirSync(LOGS, { recursive: true });
 app.setPath("userData", DATA);
-app.setAppUserModelId("sarha");
+// Taskbar par Sara ka logo: Windows is pehchaan (AppUserModelID) wala Start Menu shortcut dhoondhta hai.
+// Install ki hui app ka shortcut installer banata hai (appId); developer wali Sara ka hum khud (shortcutForTaskbar).
+const APP_ID = app.isPackaged ? "app.sara.companion" : "sarha";
+app.setAppUserModelId(APP_ID);
 
 // Dark ya light: page (client/src/theme.js) batata hai; agli baar khulte hi wahi rang rahe.
 const THEME = path.join(DATA, "theme.txt");
@@ -457,6 +460,22 @@ async function changeKeys() {
   if (saved) running.ai?.kill(); // band hote hi khud dobara chalta hai (start() ka retry), nayi keys ke saath
 }
 
+/** Developer mode (electron.exe se): Start Menu mein Sara ka shortcut, taaki taskbar par Electron nahi, Sara ka logo dikhe. */
+function shortcutForTaskbar() {
+  if (app.isPackaged || process.env.SARHA_HIDDEN) return;
+  const opts = { target: process.execPath, args: `"${ROOT}"`, cwd: ROOT, icon: ICON, iconIndex: 0, appUserModelId: APP_ID, description: "Sara, your AI companion" };
+  const menu = path.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs", "Sara.lnk");
+  try {
+    shell.writeShortcutLink(menu, fs.existsSync(menu) ? "replace" : "create", opts);
+    // Pehle se bane shortcut (Desktop, project folder) jo isi Sara ko kholte hain: unhe bhi wahi pehchaan
+    for (const lnk of [path.join(app.getPath("desktop"), "Sarha.lnk"), path.join(ROOT, "Sarha.lnk")]) {
+      if (!fs.existsSync(lnk)) continue;
+      const old = shell.readShortcutLink(lnk);
+      if (path.resolve(old.target) === path.resolve(process.execPath)) shell.writeShortcutLink(lnk, "update", { appUserModelId: APP_ID, icon: ICON, iconIndex: 0 });
+    }
+  } catch {}
+}
+
 function makeTray() {
   tray = new Tray(ICON);
   tray.setToolTip("Sara");
@@ -523,6 +542,7 @@ if (!app.requestSingleInstanceLock()) {
     watchLock();
     openWindow();
     if (!process.env.SARHA_HIDDEN) makeTray();
+    shortcutForTaskbar();
     ipcMain.on("wake", (event) => ours(event.senderFrame?.url ?? "") && wakeUp());
     try {
       await startDb();
