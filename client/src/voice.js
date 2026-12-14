@@ -414,6 +414,7 @@ export function createVoice(on) {
 
   const bed = []; // mic ki aam awaaz (gaana/shor), pichhle kuch second
   const nearby = []; // in tukdon mein koi paas se bola?
+  let nearSentAt = 0;
   function onFrame({ pcm, level, voiced }) {
     if (closed) return;
     const now = performance.now();
@@ -427,7 +428,14 @@ export function createVoice(on) {
     const usual = [...bed].sort((a, b) => a - b)[Math.floor(bed.length * 0.6)] ?? 0;
     nearby.push(voiced && level > Math.max(0.012, usual * 1.8));
     if (nearby.length > 10) nearby.shift();
-    if (!playing.size && nearby.filter(Boolean).length >= 4) duck(3500);
+    if (!playing.size && nearby.filter(Boolean).length >= 4) {
+      duck(3500);
+      // Gaane ke beech paas se koi bola: Sara ko batao, taaki bina naam ki farmaish ("zara skip karo") bhi sune
+      if (mediaPlaying() && link && opened(link) && now - nearSentAt > 1000) {
+        nearSentAt = now;
+        link.ws.send(JSON.stringify({ type: "near" }));
+      }
+    }
     recent.push(voiced);
     if (recent.length > 15) recent.shift();
     const talking = recent.filter(Boolean).length >= 5;

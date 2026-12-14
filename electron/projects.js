@@ -260,6 +260,8 @@ async function install(root, kind, timeoutMs = 8 * 60_000) {
       });
       child.on("error", () => done(false));
     });
+    if (!ok && /is not recognized|not found|ENOENT/i.test(tail(lines)) && /npm/i.test(tail(lines)))
+      return { error: "Node.js isn't installed on this PC, so websites can't be built yet. Install Node.js LTS from nodejs.org, then ask again.", log: tail(lines) };
     if (!ok) return { error: `npm install failed in ${part === "." ? "the project" : part}`, log: tail(lines) };
   }
   return { done: true };

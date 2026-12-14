@@ -31,3 +31,4 @@ brand/old-phone/
 *.apk
 Sarha.lnk
 *.log
+build/

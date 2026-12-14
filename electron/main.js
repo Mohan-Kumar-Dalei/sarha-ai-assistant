@@ -6,10 +6,12 @@
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
-import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeTheme, Notification, powerMonitor, screen, session, shell, Tray, utilityProcess } from "electron";
+import { app, BrowserWindow, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeTheme, Notification, powerMonitor, screen, session, shell, Tray, utilityProcess } from "electron";
 import * as browser from "./browser.js";
 import * as phone from "./phone.js";
+import * as keys from "./setup.js";
 
 // Sara ki khidki doosri khidkiyon ke peeche ho tab bhi uska browser chalta rahe (YouTube waghera)
 app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
@@ -27,10 +29,27 @@ const ROOT = path.join(import.meta.dirname, "..");
 const PORT = Number(process.env.SARHA_PORT) || 47321;
 const AI_PORT = Number(process.env.SARHA_AI_PORT) || 47322;
 const HOME = `http://127.0.0.1:${PORT}`;
-const DATA = process.env.SARHA_DATA || path.join(ROOT, ".data");
+// Install ki hui app: data user ke apne folder (AppData\Roaming\Sara) mein; update ya uninstall par bhi bacha rahe.
+const DATA = process.env.SARHA_DATA || (app.isPackaged ? path.join(app.getPath("appData"), "Sara") : path.join(ROOT, ".data"));
+process.env.SARHA_DATA = DATA; // server aur Python bhi yahi folder use karein
 const LOGS = path.join(DATA, "logs");
 const ICON = path.join(import.meta.dirname, "sarha.ico");
-const PYTHON = path.join(ROOT, "ai/.venv/Scripts/python.exe");
+// Installer apna Python saath laata hai (resources/python); developer ke PC par ai/.venv.
+const BUNDLED = app.isPackaged ? path.join(process.resourcesPath, "python", "python.exe") : "";
+const PYTHON = BUNDLED && fs.existsSync(BUNDLED) ? BUNDLED : path.join(ROOT, "ai/.venv/Scripts/python.exe");
+
+// Ek-click installer: MongoDB aur Node.js bhi saath aate hain (resources/mongodb, resources/node).
+// Sara apna MongoDB khud chalati hai (apne port par, data %APPDATA%\Sara\db mein); user ko kuch install nahi karna.
+const own = (...p) => (app.isPackaged ? path.join(process.resourcesPath, ...p) : "");
+const MONGOD = own("mongodb", "mongod.exe");
+const DB_PORT = Number(process.env.SARHA_DB_PORT) || 47323;
+const bundledDb = Boolean(MONGOD && fs.existsSync(MONGOD) && !process.env.MONGO_URL);
+if (bundledDb) process.env.MONGO_URL = `mongodb://127.0.0.1:${DB_PORT}/sarha`;
+const NODE_DIR = own("node");
+if (NODE_DIR && fs.existsSync(path.join(NODE_DIR, "node.exe"))) {
+  process.env.PATH = `${NODE_DIR};${process.env.PATH || ""}`; // website banane wala npm/node yahin se milta hai
+  process.env.npm_config_cache = path.join(DATA, "npm-cache");
+}
 
 fs.mkdirSync(LOGS, { recursive: true });
 app.setPath("userData", DATA);
@@ -62,10 +81,69 @@ Menu.setApplicationMenu(null);
 
 let win;
 let quitting = false;
+let settingUp = false; // pehli baar ki setup khidki khuli hai
 let ready = false;
 const running = {};
 
 // ── Peeche chalne wale program ─────────────────────────────────────────────
+
+// ── Sara ka apna MongoDB ────────────────────────────────────────────────────
+
+let mongo = null;
+
+function dbReady(timeout = 30_000) {
+  const end = Date.now() + timeout;
+  return new Promise((done, fail) => {
+    const tryOnce = () => {
+      const s = net.connect({ host: "127.0.0.1", port: DB_PORT });
+      s.once("connect", () => {
+        s.destroy();
+        done();
+      });
+      s.once("error", () => {
+        s.destroy();
+        if (quitting || Date.now() > end) fail(new Error("MongoDB did not start"));
+        else setTimeout(tryOnce, 300);
+      });
+    };
+    tryOnce();
+  });
+}
+
+async function startDb() {
+  if (!bundledDb) return;
+  const dbPath = path.join(DATA, "db");
+  fs.mkdirSync(dbPath, { recursive: true });
+  const args = ["--dbpath", dbPath, "--port", String(DB_PORT), "--bind_ip", "127.0.0.1", "--logpath", path.join(LOGS, "mongod.log"), "--logappend", "--quiet"];
+  mongo = spawn(MONGOD, args, { windowsHide: true, stdio: "ignore" });
+  mongo.on("exit", (code) => {
+    mongo = null;
+    if (!quitting && !ready) fail("database", `MongoDB stopped (code ${code})`);
+  });
+  await dbReady();
+}
+
+/** Band karte waqt MongoDB ko aaram se rokna (data surakshit). */
+async function stopDb() {
+  if (!mongo) return;
+  const child = mongo;
+  try {
+    const { default: mongoose } = await import("mongoose");
+    const conn = await mongoose.createConnection(`mongodb://127.0.0.1:${DB_PORT}/admin`, { serverSelectionTimeoutMS: 2000 }).asPromise();
+    await conn.db.admin().command({ shutdown: 1 }).catch(() => {}); // jawab se pehle hi band ho jaata hai
+    await conn.close().catch(() => {});
+  } catch {}
+  await new Promise((done) => {
+    const t = setTimeout(() => {
+      child.kill();
+      done();
+    }, 5000);
+    child.once("exit", () => {
+      clearTimeout(t);
+      done();
+    });
+  });
+}
 
 const START = {
   ai: () =>
@@ -73,7 +151,7 @@ const START = {
       PYTHON,
       ["-m", "uvicorn", "main:app", "--app-dir", path.join(ROOT, "ai"), "--host", "127.0.0.1", "--port", String(AI_PORT), "--no-access-log"],
       // stdin khula rehta hai: app achanak band ho to Python use band hota dekh kar khud bhi ruk jaata hai.
-      { cwd: ROOT, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, SARHA_APP: "1", SARHA_PORT: String(PORT), PYTHONUTF8: "1" } },
+      { cwd: ROOT, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, ...keys.keyEnv(), SARHA_APP: "1", SARHA_PORT: String(PORT), PYTHONUTF8: "1" } },
     ),
   server: () =>
     utilityProcess.fork(path.join(ROOT, "server/index.js"), [], {
@@ -107,7 +185,8 @@ function startOdia() {
 
 const WHY = [
   [/EADDRINUSE|10048/, "Sara is already running. Close the other one, or restart your PC, then try again."],
-  [/MongoDB/, "MongoDB isn't running. Open Windows Services, start \"MongoDB\", then open Sara again."],
+  [/MongoDB did not start|MongoDB stopped/, "Sara's database couldn't start. Restart your PC, then open Sara again. If it keeps happening, reinstall Sara (your chats stay safe)."],
+  [/MongoDB|ECONNREFUSED.*27017|MongooseServerSelectionError/, "MongoDB isn't running. Install \"MongoDB Community Server\" (or start the \"MongoDB\" service in Windows Services), then open Sara again."],
 ];
 
 function fail(name, log) {
@@ -312,6 +391,12 @@ ipcMain.handle("phone", (event, what, arg) => {
     phone.stop();
   } else if (what === "new-key") {
     phone.newKey();
+  } else if (what === "copy-key") {
+    // Chaabi page tak nahi jaati: seedhe clipboard mein, aur 2 minute baad wahan se bhi hat jaati hai
+    const k = phone.key();
+    clipboard.writeText(k);
+    setTimeout(() => clipboard.readText() === k && clipboard.clear(), 120_000);
+    return { ...phone.status(), on: phoneOn(), copied: true };
   }
   return { ...phone.status(), on: phoneOn() };
 });
@@ -363,12 +448,22 @@ function wakeUp() {
   tray?.setToolTip("Sara");
 }
 
+/** Tray se: keys badlo, phir AI wala hissa nayi keys ke saath dobara chalao. */
+async function changeKeys() {
+  if (settingUp) return;
+  settingUp = true;
+  const saved = await keys.open({ again: true });
+  settingUp = false;
+  if (saved) running.ai?.kill(); // band hote hi khud dobara chalta hai (start() ka retry), nayi keys ke saath
+}
+
 function makeTray() {
   tray = new Tray(ICON);
   tray.setToolTip("Sara");
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: "Open Sara", click: wakeUp },
+      { label: "API keys…", click: changeKeys },
       { type: "separator" },
       {
         label: "Quit Sara",
@@ -388,8 +483,17 @@ if (!app.requestSingleInstanceLock()) {
   app.quit(); // pehle se khuli hai: wahi saamne aa jaayegi
 } else {
   app.on("second-instance", wakeUp);
-  app.on("window-all-closed", () => app.quit());
-  app.on("before-quit", () => (quitting = true));
+  app.on("window-all-closed", () => !settingUp && app.quit());
+  let dbStopped = false;
+  app.on("before-quit", (event) => {
+    quitting = true;
+    if (mongo && !dbStopped) {
+      event.preventDefault(); // pehle database aaram se band ho, phir app
+      dbStopped = true;
+      running.server?.kill(); // server pehle, taaki wo database se dobara na jude
+      stopDb().finally(() => app.quit());
+    }
+  });
   app.on("will-quit", () => {
     tray?.destroy();
     phone.stop();
@@ -404,6 +508,14 @@ if (!app.requestSingleInstanceLock()) {
     running.odia?.kill();
   });
   app.whenReady().then(async () => {
+    keys.setup({ data: DATA, root: ROOT, icon: ICON, bundledDb, bundledNode: Boolean(NODE_DIR && fs.existsSync(path.join(NODE_DIR, "node.exe"))) });
+    if (!keys.hasKey()) {
+      // Pehli baar: user apni Gemini key daale aur MongoDB check ho, tabhi Sara shuru
+      settingUp = true;
+      const saved = await keys.open();
+      settingUp = false;
+      if (!saved) return app.quit();
+    }
     setPermissions();
     hand.setup({ ours, py: PYTHON });
     learn.setup({ py: PYTHON, data: DATA, send: (state) => win?.webContents.send("desk", state) });
@@ -412,6 +524,11 @@ if (!app.requestSingleInstanceLock()) {
     openWindow();
     if (!process.env.SARHA_HIDDEN) makeTray();
     ipcMain.on("wake", (event) => ours(event.senderFrame?.url ?? "") && wakeUp());
+    try {
+      await startDb();
+    } catch (err) {
+      return fail("database", String(err?.message ?? err));
+    }
     start("server");
     start("ai");
     startOdia();

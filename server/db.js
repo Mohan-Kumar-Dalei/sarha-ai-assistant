@@ -8,6 +8,7 @@ const PRO_MOODS = ["calm", "happy", "caring", "excited", "worried", "curious", "
 const settingsSchema = new mongoose.Schema({
   _id: { type: String, default: "main" },
   userName: { type: String, default: "Boss", maxlength: 30 },
+  aiName: { type: String, default: "Sara", maxlength: 30 }, // user apni AI ko jo naam de (default Sara)
   language: { type: String, default: "Hinglish", maxlength: 30 },
   languageAsked: { type: Boolean, default: false }, // user ne khud maangi: wo badle tabhi badle
   learnedTo: { type: mongoose.Schema.Types.ObjectId, default: null }, // yahan tak ki chat yaad kar li
@@ -69,6 +70,7 @@ export async function getMind() {
   const pro = persona === "assistant" && !PRO_MOODS.includes(doc?.mood || "calm"); // assistant na roti hai na gussa
   return {
     userName: doc?.userName || "Boss",
+    aiName: doc?.aiName || "Sara",
     language: doc?.language || "Hinglish",
     languageAsked: Boolean(doc?.languageAsked),
     selfTalk: doc?.selfTalk ?? true,

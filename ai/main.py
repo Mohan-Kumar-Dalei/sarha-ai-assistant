@@ -23,6 +23,7 @@ from call import glue, run_call, spoken
 from config import CHAT_MODELS, LIVE_MODEL, gemini_key
 from errors import friendly
 from persona import (
+    named,
     mood_for,
     KINDS,
     MEMORIZE,
@@ -320,6 +321,7 @@ def jpeg(data: str) -> types.Part:
 
 async def ask_json(prompt: str, talk: str, schema: types.Schema, pictures: tuple[str, ...] = ()):
     """Peeche-peeche ka chhota kaam. Na ho paaye to None: baat-cheet nahi rukti."""
+    prompt = named(prompt)
     config = types.GenerateContentConfig(
         system_instruction=prompt, response_mime_type="application/json", response_schema=schema, temperature=0.3
     )

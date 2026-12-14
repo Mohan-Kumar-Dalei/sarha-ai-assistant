@@ -101,6 +101,10 @@ export default function App() {
   voice.audio.current.voice = mind.voice;
   const active = () => (voice.audio.current.activeAt = performance.now()); // likh raha hai to mat toko
   const { userName } = mind;
+  const aiName = mind.aiName || "Sara"; // user ne apni AI ko jo naam diya
+  useEffect(() => {
+    document.title = aiName;
+  }, [aiName]);
   const mood = MOODS[mind.mood] || MOODS.calm;
   const { tell } = voice;
   const say = useCallback((detail, urgent) => tell("saw", detail, { urgent }), [tell]);
@@ -308,9 +312,9 @@ export default function App() {
 
   return (
     <div className={web.open ? "app browsing" : "app"} style={{ "--accent": mood.color }}>
-      <section className="stage" aria-label="Sara">
+      <section className="stage" aria-label={aiName}>
         <header>
-          <h1>Sara</h1>
+          <h1>{aiName}</h1>
           <dl>
             <div title={mind.because || undefined}>
               <dt>Mood</dt>
@@ -457,8 +461,8 @@ export default function App() {
             ref={input}
             rows={1}
             value={draft}
-            placeholder="Message Sara…"
-            aria-label="Message Sara"
+            placeholder={`Message ${aiName}…`}
+            aria-label={`Message ${aiName}`}
             onChange={(e) => {
               active();
               setDraft(e.target.value);

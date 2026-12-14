@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #05080d;
+  --color-ink-2: #08101a;
+  --color-panel: rgb(13 24 36 / 0.72);
+  --color-line: rgb(120 170 220 / 0.14);
+  --color-fg: #e8f2f9;
+  --color-muted: #93a8ba;
+  --color-sky: #38aaff;
+  --color-cyan: #7fe3ff;
+  --color-ember: #ff782c;
+  --color-mint: #3ddc97;
+
+  --font-display: "Rajdhani", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
+
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --animate-spin-slow: spin 60s linear infinite;
+  --animate-spin-mid: spin 26s linear infinite reverse;
+  --animate-spin-fast: spin 18s linear infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-breathe: breathe 3.6s ease-in-out infinite;
+  --animate-ping-soft: ping-soft 2s infinite;
+  --animate-dash: dash 4s ease-in-out infinite;
+  --animate-sheen: sheen 3.5s ease-in-out infinite;
+
+  @keyframes float { 50% { transform: translateY(-10px); } }
+  @keyframes breathe { 50% { transform: scale(1.12); opacity: 0.8; } }
+  @keyframes ping-soft { 70% { box-shadow: 0 0 0 10px rgb(61 220 151 / 0); } 100% { box-shadow: 0 0 0 0 rgb(61 220 151 / 0); } }
+  @keyframes dash { 0% { stroke-dashoffset: 340; } 50% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -340; } }
+  @keyframes sheen { 0%, 60% { transform: translateX(-120%); } 100% { transform: translateX(220%); } }
+}
+
+@layer base {
+  html { scroll-padding-top: 84px; }
+  body { @apply bg-ink text-fg font-sans antialiased overflow-x-hidden; font-size: 17px; line-height: 1.65; }
+  ::selection { background: rgb(56 170 255 / 0.35); }
+  :focus-visible { @apply outline-2 outline-offset-3 outline-cyan rounded-md; }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-[min(1160px,100%-48px)]; }
+  .eyebrow { @apply inline-flex items-center gap-2.5 text-[13px] font-semibold uppercase tracking-[0.14em] text-cyan; }
+  .grad-text { @apply bg-gradient-to-r from-cyan via-sky to-ember bg-clip-text text-transparent; }
+  .glass { @apply rounded-2xl border border-line bg-panel backdrop-blur-md shadow-[inset_0_1px_0_rgb(255_255_255/0.04),0_20px_50px_-20px_rgb(0_0_0/0.7)]; }
+  .link { @apply text-cyan underline underline-offset-3 hover:text-white transition-colors; }
+}
+
+/* Scroll par dheere se dikhna (useReveal) */
+.reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.7s var(--ease-out-soft), transform 0.7s var(--ease-out-soft); }
+.reveal.in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; }
+}

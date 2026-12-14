@@ -22,7 +22,7 @@ import screen
 import work
 from config import IDLE_HANGUP_SECS, LIVE_MODEL, MAX_CALL_SECS, VOICES
 from errors import friendly
-from persona import mood_for, nudge_text, system_prompt
+from persona import ai_name, mood_for, named, nudge_text, system_prompt
 import skills
 from tools import ACTIONS, CALL_TOOLS, NON_BLOCKING, REFUSED, SLOW, clean_name, node, run_tool, start_job, wont
 
@@ -218,13 +218,82 @@ _CALL = re.compile(
 )
 
 
+# Gaane ke beech Vicky ka hukm (bina naam): "zara skip karo", "subtitle band kar sakte ho?", "volume kam karo"...
+_ASKS = re.compile(
+    r"\b(skip|next|previous|pause|resume|stop|play|volume|mute|unmute|subtitles?|captions?|full ?screen|replay|rewind|forward|"
+    r"karo|kar ?do|kariye|kijiye|karna|kar sakte|kar sakti|kar doge|kar dogi|band|chalao|chala do|lagao|laga do|bajao|baja do|roko|rok do|"
+    r"hatao|hata do|badlo|badal do|agla|agli|pichla|pichhla|dobara|phir se|tez|dheere|dheema|awaaz|aawaz|"
+    r"search|dhoondho|dikhao|kholo|khol do|batao|bataiye|please|plz)\b"
+    r"|(करो|कर दो|कीजिए|कर सकते|कर सकती|बंद|चलाओ|लगाओ|बजाओ|रोको|हटाओ|बदलो|अगला|पिछला|दोबारा|तेज़|धीरे|आवाज़|आवाज|दिखाओ|खोलो|बताओ|सबटाइटल|स्किप|वॉल्यूम)",
+    re.I,
+)
+NEAR_SECS = 8  # mic ke paas ki awaaz ke itne second baad tak uski likhai aa sakti hai
+
+
+def asks(text: str) -> bool:
+    """Ye baat kisi kaam ki farmaish lagti hai (gaane ke bol nahi)?"""
+    return bool(_ASKS.search(text))
+
+
+# User ne AI ko apna naam diya ho (Settings): us naam ke roop, har lipi mein ("Jarvis", "जार्विस", "ଜାର୍ଭିସ"...)
+_forms: dict[str, list[str]] = {}
+_custom = {"name": "", "re": None}
+_FORMS_FILE = os.path.join(os.getenv("SARHA_DATA") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".data"), "ai-name-forms.json")
+
+
+def _custom_call():
+    n = ai_name()
+    if n == "Sara":
+        return None
+    if _custom["name"] != n or _custom.get("forms") != len(_forms.get(n, [])):
+        words = sorted({n, *_forms.get(n, [])}, key=len, reverse=True)
+        weak = "(" + "|".join(re.escape(w) for w in words if w.strip()) + ")"
+        _custom.update(name=n, forms=len(_forms.get(n, [])), re=re.compile(
+            rf"(?:^|[.!?।]\s*){weak}{_END}|{weak}\s*[,?!]|{weak}[.!?।]?\s*$"
+            rf"|\b(hey|hi|hello|ok|okay|suno|arre|are|oye)\s+{weak}{_END}|(अरे|सुनो|हे|ओ|हाय|ओके)\s+{weak}{_END}",
+            re.I,
+        ))
+    return _custom["re"]
+
+
+async def learn_name_forms(client) -> None:
+    """Naye naam ke roop ek baar Gemini se poochh kar yaad rakho (bolne par likhai alag-alag lipi mein aati hai)."""
+    n = ai_name()
+    if n == "Sara" or n in _forms:
+        return
+    try:
+        with open(_FORMS_FILE, encoding="utf-8") as f:
+            saved = json.load(f)
+        if isinstance(saved.get(n), list):
+            _forms[n] = [str(x)[:40] for x in saved[n]][:16]
+            return
+    except Exception:
+        saved = {}
+    try:
+        prompt = (f"An AI assistant is named {n!r}. Speech-to-text may write this name in different ways. List up to 12 ways it is likely written: "
+                  "in Devanagari (Hindi), Odia, Bengali, Tamil, Telugu and Gurmukhi script, and common English misspellings. "
+                  "Only the name itself, no other words. Answer as a JSON array of strings.")
+        got = await asyncio.wait_for(client.aio.models.generate_content(
+            model="gemini-3.5-flash-lite", contents=prompt, config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0)), 20)
+        forms = [str(x).strip()[:40] for x in json.loads(got.text or "[]") if str(x).strip() and len(str(x).strip()) >= 2][:16]
+        _forms[n] = forms
+        saved[n] = forms
+        with open(_FORMS_FILE, "w", encoding="utf-8") as f:
+            json.dump(saved, f, ensure_ascii=False)
+        log.info("call: learned %d ways to write the assistant's name", len(forms))
+    except Exception as exc:
+        _forms.setdefault(n, [])
+        log.warning("call: name forms: %s", type(exc).__name__)
+
+
 def called(text: str) -> bool:
-    """User ne Sara ko pukaara?"""
+    """User ne Sara (ya user ka diya hua naam) ko pukaara?"""
     text = text.strip()
-    return bool(_STRONG.search(text) or _CALL.search(text))
+    custom = _custom_call()
+    return bool(_STRONG.search(text) or _CALL.search(text) or (custom and custom.search(text)))
 
 
-SLEEP_NOTE = (
+SLEEP_NOTE = (  # noqa: E501
     "RIGHT NOW: {name} closed your window, so you are resting in the background, like taking a nap. Stay silent. "
     "When {name} calls your name, answer like a real person gently woken up: a soft, sleepy first word, then you are fully awake, warm and ready to help. "
     "Do not describe sounds; just sound a little sleepy for a moment."
@@ -299,6 +368,7 @@ class Call:
         self.asleep = False  # khidki band: Sara peeche aaram kar rahi, naam sunkar jaagti hai
         self.open_until = 0.0  # tab tak user se baat chal rahi hai (naam bola tha)
         self.named = False  # is baari user ne naam liya?
+        self.near_at = 0.0  # browser ne kab bataya ki mic ke paas koi bol raha hai (gaane se alag, tez awaaz)
         self.muted_turn = False  # is baari ka jawab gaane ke bol par tha: chhod do
         self.cut_turn = False  # is baari model andar ki soch bolne laga: baaki awaaz/likhai rok do
         self.voiced: list[tuple[float, str]] = []  # Sara ne abhi kya bola (goonj pehchaanne ke liye)
@@ -378,6 +448,9 @@ class Call:
                     wait = getattr(self, "face_wait", None)
                     if wait and wait[0] == event.get("id") and not wait[1].done():
                         wait[1].set_result(event)
+                    continue
+                if event.get("type") == "near":  # gaane ke beech mic ke paas asli awaaz: Vicky bol raha hai
+                    self.near_at = time.monotonic()
                     continue
                 if event.get("type") == "media":
                     self.media = bool(event.get("playing"))
@@ -463,6 +536,14 @@ class Call:
                 self.named = True
                 if self.media or self.asleep:
                     await self.send(type="named")  # gaana dheema, khidki wapas
+            elif (
+                not self.named and self.media and not self.asleep
+                and time.monotonic() - self.near_at < NEAR_SECS and asks(self.lines[-1]["text"])
+            ):
+                # Naam nahi liya, par mic ke paas se saaf farmaish aayi ("zara skip karo"): ye Vicky hai, gaana nahi
+                self.named = True
+                await self.send(type="named")
+                log.info("call: asked during media without name, listening (%r)", self.lines[-1]["text"][-50:])
             self.lines[-1]["echo"] = self.echo(self.lines[-1]["text"])  # usi waqt tak ki Sara ki baaton se
             if self.lines[-1]["echo"]:
                 pass  # Sara ki apni goonj: na caption, na hukm
@@ -763,6 +844,7 @@ async def run_call(ws: WebSocket, client):
     try:
         start = json.loads(await asyncio.wait_for(ws.receive_text(), 10))
         call.name = clean_name(start.get("userName")) or "Boss"
+        asyncio.create_task(learn_name_forms(client))  # user ka diya naam: uske roop, pukaar pehchaanne ke liye
         call.history = start.get("history") or []
         call.mind = {k: str(start[k]) for k in ("mood", "because", "language", "gap") if start.get(k)}
         call.mind["heat"] = int(start.get("heat") or 0)

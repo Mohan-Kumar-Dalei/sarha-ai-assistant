@@ -246,13 +246,13 @@ export default function CallApp() {
         <span className="mood">{mood.label}</span>
       </header>
 
-      <section className="who" aria-label="Sara">
+      <section className="who" aria-label={mind.aiName || "Sara"}>
         <figure className="view" hidden={!camera.on}>
           <video ref={camera.video} className={camera.facing === "user" ? "mirror" : undefined} poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" autoPlay muted playsInline aria-label="Your camera" />
-          <figcaption>{live ? "Sara can see this" : "Call Sara to show her"}</figcaption>
+          <figcaption>{live ? `${mind.aiName || "Sara"} can see this` : `Call ${mind.aiName || "Sara"} to show her`}</figcaption>
         </figure>
         {!camera.on && <Core mode={pcMic.on ? (pcMic.voiced ? "hearing" : "listening") : live ? voice.phase : "off"} color={mood.color} audio={voice.audio} hud={getHud()} className="core call-core" />}
-        <h1>Sara</h1>
+        <h1>{mind.aiName || "Sara"}</h1>
         <p className="state" role="status">
           {status}
           {live && since > 0 && <span className="time"> · {clock(Math.floor((Date.now() - since) / 1000))}</span>}

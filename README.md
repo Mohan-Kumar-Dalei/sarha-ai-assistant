@@ -8,22 +8,33 @@ Sara is a desktop AI companion that talks with you by voice and sees you through
 - **Extras**: live gold, silver and currency rates, weather, News TV and singing.
 - **Animated HUDs**: Reactor, Orb, Wave, Threads, Gyro, Console and Iris, each with its own power-on animation.
 
-## What you need
+## Install (one click)
 
-- Windows 10 or 11 (64-bit)
-- A free Google Gemini API key from https://aistudio.google.com/apikey. Each user uses their own key.
-- Optional: a free Brave Search API key, for better web research.
+1. Download **Sara-Setup.exe** from [Releases](https://github.com/Mohan-Kumar-Dalei/sarha-ai-assistant/releases/latest) and run it.
+   - Windows may warn that the app is new. Click **More info**, then **Run anyway**.
+   - The installer brings everything Sara needs: her own MongoDB database, Python, Node.js and the face models.
+2. On first start, paste your **Gemini API key** (free from https://aistudio.google.com/apikey).
+   - Optionally also paste a **Pinecone API key** for long-term memory.
+3. Allow the mic and say "Hi Sara".
+   - Want another name for her? Change it in Settings → You → Her name.
 
-## Run from source
+For the phone app, you also need a free ngrok account. See Settings → Phone.
+
+## Build the installer yourself
 
 ```powershell
 npm install
 python -m venv ai\.venv
 ai\.venv\Scripts\pip install -r ai\requirements.txt
-npm run app
+node scripts/bundle-extras.mjs <mongodb-windows-x86_64-*.zip> <node-v*-win-x64.zip>
+npm run dist
 ```
 
-For now you also need MongoDB running locally (`mongodb://127.0.0.1:27017`), and your key set as `GEMINI_API_KEY`. A Windows installer with a first-run setup screen is coming, so you won't need either of these. Your chats, memories and saved faces stay on your own PC.
+The installer is written to `release/Sara-Setup.exe`. For development, run `npm run app`; it uses a MongoDB on `127.0.0.1:27017` and your key in `ai/.env`.
+
+## Landing page
+
+The website is in `site/` (React + Tailwind). On Netlify, connect this repo; `netlify.toml` builds `site/` for you.
 
 ## Project layout
 
@@ -35,6 +46,8 @@ For now you also need MongoDB running locally (`mongodb://127.0.0.1:27017`), and
 | `ai/` | Python AI server: Gemini Live voice, research, website builder |
 | `phone/` | Android companion app |
 | `brand/` | Logo and icons |
+| `site/` | Landing page (React + Tailwind) |
+| `scripts/` | Packs Python, MongoDB and Node.js for the installer |
 
 ## Privacy
 

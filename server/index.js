@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import express from "express";
@@ -84,8 +85,12 @@ async function setPersona(persona) {
 }
 
 app.patch("/api/settings", async (req, res) => {
-  const { userName, language, voice, selfTalk, askFirst, browser, persona } = req.body ?? {};
+  const { userName, aiName, language, voice, selfTalk, askFirst, browser, persona } = req.body ?? {};
   const fields = {};
+  if (aiName !== undefined) {
+    fields.aiName = db.cleanName(aiName);
+    if (!fields.aiName) return res.status(400).json({ error: "Enter a name for your assistant." });
+  }
   if (userName !== undefined) {
     fields.userName = db.cleanName(userName);
     if (!fields.userName) return res.status(400).json({ error: "Enter a name." });
@@ -105,6 +110,7 @@ app.patch("/api/settings", async (req, res) => {
   }
   await db.saveMind(fields);
   const mind = await db.getMind();
+  if (fields.aiName) writeAiName(mind.aiName);
   events.toApp({ type: "browser", where: mind.browser });
   res.json(mind);
 });
@@ -124,6 +130,15 @@ app.delete("/api/reminders/:id", async (req, res) => {
 });
 
 // ── Sikhaye hue kaam (ai/skills.py): Settings ka "Skills" panna aur "Learning" patti ──
+// AI ka naam ek chhoti file mein bhi: Python (ai/persona.py) wahin se padhta hai, har request mein bhejna nahi padta
+const AI_NAME_FILE = path.join(process.env.SARHA_DATA || path.join(import.meta.dirname, "..", ".data"), "ai-name.txt");
+function writeAiName(name) {
+  try {
+    fs.mkdirSync(path.dirname(AI_NAME_FILE), { recursive: true });
+    fs.writeFileSync(AI_NAME_FILE, String(name || "Sara"));
+  } catch {}
+}
+
 const SKILLS_DIR = path.join(process.env.SARHA_DATA || path.join(import.meta.dirname, "..", ".data"), "skills");
 
 app.get("/api/skills", async (_req, res) => {
@@ -446,9 +461,11 @@ try {
   process.exit(1);
 }
 memory.setup(AI);
+db.getMind().then((mind) => writeAiName(mind.aiName), () => {});
 reminders.watch(events.someoneThere, async (r) => {
   const message = await db.saveMessage("sarha", `⏰ ${r.text}`, "reminder");
-  events.toApp({ type: "notify", title: "Reminder from Sara", body: r.text });
+  const { aiName } = await db.getMind();
+  events.toApp({ type: "notify", title: `Reminder from ${aiName}`, body: r.text });
   events.tell({ type: "reminder", text: r.text, message });
 });
 server.listen(PORT, "127.0.0.1", () => {

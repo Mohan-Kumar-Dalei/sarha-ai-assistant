@@ -129,10 +129,16 @@ export default function Settings({ mind, camera, hold, onMind, onLearnFace, onCl
 
 function You({ mind, set }) {
   const [name, setName] = useState(mind.userName);
+  const [ai, setAi] = useState(mind.aiName || "Sara");
   const latest = useRef();
   latest.current = () => {
     const next = name.trim();
-    if (next && next !== mind.userName) set({ userName: next });
+    const call = ai.trim();
+    const fields = {
+      ...(next && next !== mind.userName && { userName: next }),
+      ...(call && call !== (mind.aiName || "Sara") && { aiName: call }),
+    };
+    if (Object.keys(fields).length) set(fields); // ek hi baar: dono saath badle to ek doosre ko na mitaayein
   };
   useEffect(() => () => latest.current(), []); // panna badla ya band kiya tab bhi
 
@@ -141,12 +147,19 @@ function You({ mind, set }) {
       <div className="option">
         <label htmlFor="name">
           Your name
-          <small>What Sara calls you</small>
+          <small>What {mind.aiName || "Sara"} calls you</small>
         </label>
         <input id="name" value={name} maxLength={30} autoComplete="off" onChange={(e) => setName(e.target.value)} onBlur={() => latest.current()} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
       </div>
+      <div className="option">
+        <label htmlFor="ai-name">
+          Her name
+          <small>Call her anything you like; she answers to it. Default: Sara</small>
+        </label>
+        <input id="ai-name" value={ai} maxLength={30} autoComplete="off" onChange={(e) => setAi(e.target.value)} onBlur={() => latest.current()} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+      </div>
       <Dropdown
-        label="Sara is your"
+        label={`${mind.aiName || "Sara"} is your`}
         hint="Professional: helpful and calm. Companion: close, with moods and feelings."
         value={PERSONAS[mind.persona] ?? PERSONAS.assistant}
         options={Object.values(PERSONAS)}
@@ -515,6 +528,7 @@ function Phone() {
   const [s, setS] = useState(null);
   const ask = (what, arg) => window.desktop.phone(what, arg).then(setS, () => {});
   const [domain, setDomain] = useState(null);
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     ask("status");
     const t = setInterval(() => ask("status"), 3000);
@@ -530,6 +544,17 @@ function Phone() {
             Link
             <small className="hint">{s.url || s.problem || "Opening a secure link…"}</small>
           </span>
+        </div>
+      )}
+      {s.on && (
+        <div className="line">
+          <span>
+            Pairing key
+            <small className="hint">{copied ? "Copied. Paste it in the Sara phone app now; it is cleared from the clipboard in 2 minutes" : "In the Sara phone app, enter the link above and this key"}</small>
+          </span>
+          <button type="button" className="mic" onClick={() => window.desktop.phone("copy-key").then(() => setCopied(true), () => {})}>
+            Copy key
+          </button>
         </div>
       )}
       <div className="option">

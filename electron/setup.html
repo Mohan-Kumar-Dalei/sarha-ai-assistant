@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:" />
+    <title>Set up Sara</title>
+    <style>
+      :root {
+        --bg: #05080d; --panel: #0b121b; --line: #1a2836; --text: #e6f1f8; --muted: #8aa1b3;
+        --blue: #38aaff; --orange: #ff782c; --good: #3ddc97; --bad: #ff6b6b; --r: 14px;
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html, body { margin: 0; height: 100%; }
+      body { background: radial-gradient(120% 60% at 50% 0%, #0d1d2c 0%, var(--bg) 60%); color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+      main { padding: 28px 32px 24px; display: grid; gap: 18px; }
+      header { display: flex; align-items: center; gap: 14px; }
+      header svg { width: 52px; height: 52px; flex: none; }
+      h1 { margin: 0; font-size: 22px; letter-spacing: 0.01em; }
+      header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+      section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 8px; }
+      .head { display: flex; align-items: center; gap: 10px; }
+      .num { width: 24px; height: 24px; border-radius: 50%; display: grid; place-content: center; font-size: 13px; font-weight: 700; background: #12324a; color: var(--blue); flex: none; }
+      h2 { margin: 0; font-size: 15px; flex: 1; }
+      .tag { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 9px; }
+      .tag.req { color: var(--orange); border-color: #5a2f17; }
+      .hint { margin: 0; color: var(--muted); font-size: 13px; }
+      input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #060b11; color: var(--text); font: 14px Consolas, monospace; }
+      input:focus-visible, button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+      input[aria-invalid="true"] { border-color: var(--bad); }
+      .err { margin: 0; color: var(--bad); font-size: 13px; min-height: 0; }
+      .err:empty { display: none; }
+      button { font: 600 14px "Segoe UI", sans-serif; border-radius: 10px; cursor: pointer; transition: background 0.15s, opacity 0.15s; }
+      .link { justify-self: start; background: none; border: none; color: var(--blue); padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+      .ghost { background: #0f1b27; color: var(--text); border: 1px solid var(--line); padding: 7px 12px; }
+      .ghost:hover { background: #142433; }
+      .status { display: flex; align-items: center; gap: 10px; }
+      .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+      .status[data-ok="true"] .dot { background: var(--good); box-shadow: 0 0 10px var(--good); }
+      .status[data-ok="false"] .dot { background: var(--bad); }
+      .status span { flex: 1; font-size: 14px; }
+      .go { padding: 13px; border: none; color: #04121d; background: linear-gradient(90deg, var(--blue), #6cc6ff); font-size: 16px; }
+      .go:hover { opacity: 0.92; }
+      .go:disabled { opacity: 0.5; cursor: progress; }
+      .done { color: var(--good); text-align: center; margin: 0; font-weight: 600; }
+      .done:empty { display: none; }
+      footer { color: var(--muted); font-size: 12px; text-align: center; }
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38aaff" /><stop offset="1" stop-color="#ff782c" /></linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="16" fill="#0a1522" stroke="#1a2836" />
+          <circle cx="32" cy="32" r="20" fill="none" stroke="url(#g)" stroke-width="3" stroke-dasharray="90 36" stroke-linecap="round" />
+          <circle cx="32" cy="32" r="6" fill="#38aaff" />
+        </svg>
+        <div>
+          <h1 id="title">Welcome to Sara</h1>
+          <p id="sub">A few quick steps and Sara is ready. Your keys stay on this PC only.</p>
+        </div>
+      </header>
+
+      <form id="form" novalidate>
+        <div style="display: grid; gap: 14px">
+          <section>
+            <div class="head"><span class="num">1</span><h2><label for="gemini">Gemini API key</label></h2><span class="tag req">Required</span></div>
+            <p class="hint">Sara thinks and talks with Google Gemini. The key is free.</p>
+            <input id="gemini" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…" aria-describedby="gemini-err" />
+            <p class="err" id="gemini-err" role="alert"></p>
+            <button type="button" class="link" data-link="gemini">Get a free key at Google AI Studio</button>
+          </section>
+
+          <section>
+            <div class="head"><span class="num">2</span><h2><label for="pinecone">Pinecone API key</label></h2><span class="tag">For long-term memory</span></div>
+            <p class="hint">Lets Sara find old memories by meaning, in any language. The free plan is enough.</p>
+            <input id="pinecone" type="password" autocomplete="off" spellcheck="false" placeholder="pcsk_…" aria-describedby="pinecone-err" />
+            <p class="err" id="pinecone-err" role="alert"></p>
+            <button type="button" class="link" data-link="pinecone">Get a free key at Pinecone</button>
+          </section>
+
+          <section id="mongo-box">
+            <div class="head"><span class="num">3</span><h2>MongoDB on this PC</h2><span class="tag req">Required</span></div>
+            <p class="hint">Sara keeps your chats, memories and reminders in MongoDB, on your own PC. Install "MongoDB Community Server" and keep "Install as a Service" ticked.</p>
+            <div class="status" id="mongo" data-ok="">
+              <i class="dot"></i><span id="mongo-text">Checking…</span>
+              <button type="button" class="ghost" id="recheck">Check again</button>
+            </div>
+            <p class="err" id="mongo-err" role="alert"></p>
+            <button type="button" class="link" data-link="mongo">Download MongoDB Community Server</button>
+          </section>
+
+          <section id="node-box">
+            <div class="head"><span class="num">4</span><h2>Node.js</h2><span class="tag">For building websites</span></div>
+            <p class="hint">Sara builds React and MERN websites for you with Node.js. Everything else works without it.</p>
+            <div class="status" id="node" data-ok="">
+              <i class="dot"></i><span id="node-text">Checking…</span>
+              <button type="button" class="ghost" id="node-check">Check again</button>
+            </div>
+            <button type="button" class="link" data-link="node">Download Node.js (LTS)</button>
+          </section>
+
+          <button class="go" id="go" type="submit">Start Sara</button>
+          <p class="done" id="done" role="status"></p>
+        </div>
+      </form>
+      <footer>Using Sara on your phone? Set it up later in Settings → Phone.</footer>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const showMongo = (ok) => {
+        $("mongo").dataset.ok = String(ok);
+        $("mongo-text").textContent = ok ? "MongoDB is running" : "MongoDB isn't running on this PC";
+        if (ok) $("mongo-err").textContent = "";
+      };
+      const recheck = async () => showMongo(await window.setup.mongo());
+      const showNode = (v) => {
+        $("node").dataset.ok = String(Boolean(v));
+        $("node-text").textContent = v ? `Node.js ${v} is installed` : "Not installed (optional)";
+      };
+      $("node-check").addEventListener("click", async () => showNode(await window.setup.node()));
+
+      document.querySelectorAll("[data-link]").forEach((b) => b.addEventListener("click", () => window.setup.link(b.dataset.link)));
+      $("recheck").addEventListener("click", recheck);
+
+      window.setup.state().then((s) => {
+        if (!s) return;
+        showMongo(s.mongo);
+        showNode(s.node);
+        // Ek-click installer: database aur Node.js Sara ke saath hi aaye hain, user ko kuch nahi karna
+        if (s.bundledDb) $("mongo-box").hidden = true;
+        if (s.bundledNode) $("node-box").hidden = true;
+        if (s.bundledDb && s.bundledNode && !s.again) $("sub").textContent = "Just paste your keys and Sara is ready. Everything else is already installed. Your keys stay on this PC only.";
+        if (s.again) {
+          $("title").textContent = "Sara's keys";
+          $("sub").textContent = "Paste a new key to change it. Leave a box empty to keep the key you have.";
+        }
+        if (s.hasGemini) $("gemini").placeholder = "Saved. Paste a new key to change it";
+        if (s.hasPinecone) $("pinecone").placeholder = "Saved. Paste a new key to change it";
+      });
+      setInterval(() => !$("mongo-box").hidden && $("mongo").dataset.ok !== "true" && recheck(), 4000);
+
+      $("form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        for (const f of ["gemini", "pinecone", "mongo"]) $(`${f}-err`).textContent = "";
+        $("gemini").removeAttribute("aria-invalid");
+        $("pinecone").removeAttribute("aria-invalid");
+        $("go").disabled = true;
+        $("go").textContent = "Checking your keys…";
+        const res = await window.setup.save({ gemini: $("gemini").value, pinecone: $("pinecone").value });
+        if (res?.ok) {
+          $("go").textContent = "All set";
+          $("done").textContent = "Starting Sara…";
+          return;
+        }
+        $("go").disabled = false;
+        $("go").textContent = "Start Sara";
+        const field = res?.field || "gemini";
+        $(`${field}-err`).textContent = res?.error || "Something went wrong. Try again.";
+        if (field !== "mongo") {
+          $(field).setAttribute("aria-invalid", "true");
+          $(field).focus();
+        }
+      });
+    </script>
+  </body>
+</html>

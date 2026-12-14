@@ -1,10 +1,45 @@
 """Sara kaun hai: personality, mood, language, aur bolne ka andaaz."""
 
+import os
 import random
 import re
 from datetime import datetime
+from pathlib import Path
 
 from google.genai import types
+
+# ── AI ka naam: default "Sara"; user Settings mein kuch bhi rakh sakta hai (server/index.js ai-name.txt likhta hai) ──
+_NAME_FILE = Path(os.getenv("SARHA_DATA") or Path(__file__).resolve().parents[1] / ".data") / "ai-name.txt"
+_name_cache = {"at": -1.0, "name": "Sara"}
+
+
+def ai_name() -> str:
+    try:
+        at = _NAME_FILE.stat().st_mtime
+        if at != _name_cache["at"]:
+            got = " ".join(_NAME_FILE.read_text(encoding="utf-8").split())[:30]
+            _name_cache.update(at=at, name=got or "Sara")
+    except OSError:
+        _name_cache.update(at=-1.0, name="Sara")
+    return _name_cache["name"]
+
+
+def named(text: str) -> str:
+    """Prompt mein 'Sara' ki jagah user ka diya hua naam."""
+    n = ai_name()
+    if n == "Sara":
+        return text
+    text = re.sub(r"\bSARA\b", n.upper(), text)
+    return re.sub(r"\bSara\b", n, text)
+
+
+def name_note(user: str) -> str:
+    n = ai_name()
+    if n == "Sara":
+        return ""
+    return (f"\n\nYOUR NAME: {user} named you {n}. You are {n}; always call yourself {n}, never Sara. "
+            f"When {user} says {n} (however it is spelled or misheard), they are calling you.")
+
 
 # Har mood kaise jhalke. Rang client/src/moods.js mein hain (naam wahi rehne chahiye).
 MOODS = {
@@ -349,7 +384,12 @@ def plain(text: str) -> str:
     return FILLER.sub("", text).strip() or text
 
 
-def system_prompt(
+def system_prompt(name: str, **more) -> str:
+    """Sara (ya user ka diya naam) ka poora system prompt."""
+    return named(_system_prompt(name, **more)) + name_note(name)
+
+
+def _system_prompt(
     name: str,
     *,
     mood: str = "calm",
@@ -559,7 +599,7 @@ def nudge_text(kind: object, name: str, detail: str = "", sees: bool = False, an
     if kind not in NUDGES or (persona != "girlfriend" and (kind in SCENE or kind == "lock")):
         return ""
     angle = STILL_ANGRY if angry else SEE if sees and random.random() < 0.75 else random.choice(ANGLES if persona == "girlfriend" else ANGLES_PRO)
-    line = NUDGES[kind].format(name=name, detail=" ".join(detail.split())[:4000], angle=angle)
+    line = named(NUDGES[kind].format(name=name, detail=" ".join(detail.split())[:4000], angle=angle))
     # Ghadi har baar: call lamba chale to prompt ka waqt purana ho jaata hai (shaam ko "dopahar" bolti thi).
     line = f"It is now {now_line()}. Older times in the talk are past. {line}"
     if kind in SCENE:
