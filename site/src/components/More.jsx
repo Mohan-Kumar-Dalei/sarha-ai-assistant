@@ -86,6 +86,7 @@ const FAQ = [
   ["Where do my chats and photos go?", "Chats, memories, reminders and saved faces stay on your PC, in Sara's own folder. What you say is sent to Google Gemini to get an answer. Pinecone stores only number codes of memories, not the words."],
   ['Why does Windows say "Windows protected your PC"?', "New apps without a paid code-signing certificate show this warning. Click More info, then Run anyway. Only download Sara from this page or its GitHub page."],
   ["Do I need to install MongoDB, Python or Node.js?", "No. The installer brings everything: Sara's own database, Python, Node.js and the face models. You only paste your keys."],
+  ["How do I get new versions?", "Sara updates herself. When a new version is out, she downloads it quietly and installs it the next time you quit her. You can also pick \"Check for updates\" from her tray icon."],
   ["Can I give her a different name?", "Yes. Open Settings → You → Her name and type any name. She calls herself that and answers when you call her by it. Sara is just the default."],
   ["How do I change my keys?", "Right-click Sara's icon in the taskbar tray and choose API keys…. Paste the new key and press Start Sara."],
   ["Does it work on Mac or Linux?", "Not yet. Sara is made for Windows 10 and 11, because she controls Windows apps directly."],

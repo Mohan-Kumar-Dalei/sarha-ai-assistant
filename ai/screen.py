@@ -36,6 +36,10 @@ SITES = {
     "maps": "maps.google.com", "whatsapp": "web.whatsapp.com", "instagram": "instagram.com", "facebook": "facebook.com", "linkedin": "linkedin.com",
     "twitter": "x.com", "x": "x.com", "amazon": "amazon.in", "flipkart": "flipkart.com", "wikipedia": "en.wikipedia.org", "github": "github.com",
     "outlook": "outlook.live.com", "chatgpt": "chatgpt.com", "netflix": "netflix.com", "spotify": "open.spotify.com",
+    "google maps": "maps.google.com", "hacker news": "news.ycombinator.com", "hackernews": "news.ycombinator.com", "imdb": "imdb.com", "bbc": "bbc.com",
+    "stackoverflow": "stackoverflow.com", "stack overflow": "stackoverflow.com", "reddit": "reddit.com", "quora": "quora.com", "myntra": "myntra.com",
+    "zomato": "zomato.com", "swiggy": "swiggy.com", "irctc": "irctc.co.in", "cricbuzz": "cricbuzz.com", "espncricinfo": "espncricinfo.com", "cricinfo": "espncricinfo.com",
+    "google news": "news.google.com", "news": "news.google.com", "translate": "translate.google.com", "google translate": "translate.google.com",
 }
 CONSOLES = re.compile(r"powershell|command prompt|\bcmd\b|terminal|registry|regedit|\bbash\b|wsl|python", re.I)
 
@@ -392,6 +396,8 @@ async def _run(client, node, task: str, name: str, on_ask, ask_first: bool, web:
         prompt = (STEP_WEB if web else STEP).format(name=name, task=task, done=history, keys=", ".join(sorted(KEYS)))
         if not web and things:
             prompt += PC_PARTS.format(title=_line(page.get("window"), 120) or "unknown", things="\n".join(f"{x['n']} {x['kind']} {_line(x['name'], 70)}" for x in things[:220]))
+        if web and not done:
+            prompt += "\n- Nothing is done yet for this task. The open page was left open from before; use it only if the task is about this very page. Otherwise begin with open_site."
         if web:
             prompt += WEB_PAGE.format(url=_line(page.get("url"), 300) or "nothing yet", title=_line(page.get("title"), 120), text=str(page.get("text") or "")[:6000], here=sum(bool(x.get("here")) for x in things), things="\n".join(f"{x['n']} {x['kind']} {_line(x['name'], 70)}" for x in things) or "(nothing)")
         guide_pic = None
@@ -547,7 +553,10 @@ async def _step(do: Doing, step: dict, picture: str) -> dict:
 async def _open_site(do: Doing, site: str, words: str) -> dict:
     """Jaani-pehchaani ya user ki batayi website seedhe; koi aur ho to poochkar. Sirf naam, poora pata nahi (kuch bahar na jaaye)."""
     raw = re.sub(r"^(https?://)?(www\.)?", "", site.lower()).split("/")[0].split("?")[0]
-    host = next((SITES[k] for k in SITES if k == raw or (len(k) > 2 and k in re.split(r"[.\s]", raw))), raw)
+    # Sabse khaas naam jeete: "google maps" mein maps, sirf google nahi
+    said = f" {' '.join(re.split(r'[.\s]+', raw))} "
+    keys = [k for k in SITES if k == raw or (len(k) > 2 and f" {k} " in said)]
+    host = SITES[max(keys, key=lambda k: (k != "google", len(k)))] if keys else raw
     words = words[:120]
     if words and host in ("google.com", "google.co.in"):
         host = ""  # bas dhoondhna hai

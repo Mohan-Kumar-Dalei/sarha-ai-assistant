@@ -316,24 +316,73 @@ function startMenu() {
 
 // Log jo naam bolte hain -> Start menu ka naam
 const ALIAS = {
-  "vs code": "Visual Studio Code", vscode: "Visual Studio Code", "vs": "Visual Studio Code", "visual code": "Visual Studio Code", code: "Visual Studio Code",
-  chrome: "Google Chrome", "ms word": "Word", "microsoft word": "Word", "ms excel": "Excel", powerpoint: "PowerPoint", ppt: "PowerPoint",
+  "vs code": "Visual Studio Code", vscode: "Visual Studio Code", vs: "Visual Studio Code", "visual code": "Visual Studio Code", code: "Visual Studio Code",
+  chrome: "Google Chrome", "ms word": "Word", "microsoft word": "Word", "ms excel": "Excel", "microsoft excel": "Excel", powerpoint: "PowerPoint", ppt: "PowerPoint",
   cmd: "Command Prompt", "command prompt": "Command Prompt", terminal: "Terminal", "file explorer": "File Explorer", explorer: "File Explorer", "my computer": "File Explorer",
-  calculator: "Calculator", calc: "Calculator", settings: "Settings", "control panel": "Control Panel", edge: "Microsoft Edge", paint: "Paint", camera: "Camera",
+  "this pc": "File Explorer", "file manager": "File Explorer", files: "File Explorer", calculator: "Calculator", calc: "Calculator", settings: "Settings",
+  "control panel": "Control Panel", edge: "Microsoft Edge", paint: "Paint", camera: "Camera", screenshot: "Snipping Tool", "screenshot tool": "Snipping Tool",
+  "voice recorder": "Sound Recorder", "music player": "Media Player", "video player": "Media Player", "play store": "Microsoft Store", "app store": "Microsoft Store",
+  notes: "Sticky Notes", "task scheduler": "Task Scheduler", "ms teams": "Microsoft Teams", "pdf reader": "Adobe Acrobat", pdf: "Adobe Acrobat", "ets 2": "Euro Truck Simulator 2", ets2: "Euro Truck Simulator 2",
 };
+const FILLER = /\b(app|application|program|programme|software|desktop|the|open|ms|microsoft|browser|wala|waala|kholo|chalao)\b/g;
+const JUNK = /uninstall|\bhelp\b|readme|manual|website|release notes|faq|documentation|what is new|reset preferences/i;
+const plain = (s) => s.toLowerCase().replace(/\+\+/g, " plus plus ").replace(/\+/g, " plus ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const tight = (s) => s.replace(/ /g, "");
+/** "photo shop" -> "Adobe Photoshop": jode hue akshar, par kisi shabd ki shuruaat se ("stem" System ke beech mein nahi) */
+function fromWordStart(name, want) {
+  const words = name.split(" ");
+  for (let i = 0; i < words.length; i++) if (words.slice(i).join("").startsWith(want)) return true;
+  return false;
+}
+function far(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+/** Start menu mein se wo program jiska naam user ne kaha: poora naam, shuru ke akshar, shabd, jode hue shabd, phir thodi spelling ki galti. */
+function pick(list, name) {
+  const said = plain(name);
+  const bare = said.replace(FILLER, " ").replace(/\s+/g, " ").trim();
+  const wants = [...new Set([ALIAS[said], ALIAS[bare], said, bare].filter(Boolean).map(plain))];
+  const named = (want) => ` ${want} `.match(/ (uninstall|help|manual|website) /) ? list : list.filter((a) => !JUNK.test(a.Name));
+  const shortest = (xs) => xs.sort((a, b) => a.Name.length - b.Name.length)[0];
+  const initials = (s) => plain(s).split(" ").map((w) => w[0]).join("");
+  for (const want of wants) {
+    const pool = named(want);
+    const hit = pool.find((a) => plain(a.Name) === want) ?? (tight(want).length > 1 && pool.find((a) => initials(a.Name) === tight(want))) ??
+      shortest(pool.filter((a) => ` ${plain(a.Name)} `.includes(` ${want} `))) ??
+      (tight(want).length >= 4 && shortest(pool.filter((a) => fromWordStart(plain(a.Name), tight(want)))));
+    if (hit) return hit;
+  }
+  // Thoda galat bola (whatsap, calculater): sabse kareeb naam, ek-do akshar ka farak
+  let best = null;
+  for (const want of wants) {
+    const w = tight(want);
+    if (w.length < 4) continue;
+    const allowed = w.length >= 7 ? 2 : 1;
+    for (const a of named(want)) {
+      const p = plain(a.Name);
+      const d = Math.min(far(w, tight(p)), ...p.split(" ").filter((x) => x.length >= 3).map((x) => far(w, x)), far(w, tight(p.replace(/ \d[\d ]*$/, ""))));
+      if (d <= allowed && (!best || d < best.d || (d === best.d && a.Name.length < best.a.Name.length))) best = { a, d };
+    }
+  }
+  return best?.a;
+}
 
 async function openApp(name) {
-  const plain = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  const want = plain(ALIAS[plain(name)] ?? name);
-  const all = want ? await startMenu() : [];
-  const initials = (s) => plain(s).split(" ").map((w) => w[0]).join("");
-  const found =
-    all.find((a) => plain(a.Name) === want) ??
-    all.find((a) => want.replace(/ /g, "").length > 1 && initials(a.Name) === want.replace(/ /g, "")) ??
-    all.filter((a) => ` ${plain(a.Name)} `.includes(` ${want} `) && !/uninstall/i.test(a.Name)).sort((a, b) => a.Name.length - b.Name.length)[0];
+  let found = pick(await startMenu(), name);
+  if (!found) {
+    apps = undefined; // abhi install hua ho: list dobara lo
+    found = pick(await startMenu(), name);
+  }
   if (!found) return { failed: `there is no program called ${name}` };
   if (!HIDDEN) spawn("explorer.exe", [`shell:AppsFolder\\${found.AppID}`], { detached: true, stdio: "ignore" }).on("error", () => {});
-  return { done: true };
+  return { done: true, opened: found.Name };
 }
 
 // ──────────────────────────────────────────────────────────────────────────

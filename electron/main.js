@@ -23,6 +23,7 @@ import * as sound from "./sound.js";
 import * as projects from "./projects.js";
 import { files } from "./files.js";
 import { setPointerLook } from "./look.js";
+import updater from "electron-updater";
 
 const ROOT = path.join(import.meta.dirname, "..");
 // npm run dev se alag port, taaki dono takraayein nahi.
@@ -476,13 +477,55 @@ function shortcutForTaskbar() {
   } catch {}
 }
 
+// ── Apne aap update (GitHub Releases) ──────────────────────────────────────
+// Sirf install ki hui app mein. Naya version chupchaap download hota hai; Sara band karne par lag jaata hai.
+let updateState = ""; // "", "checking", "ready", "latest", "failed"
+function watchUpdates() {
+  if (!app.isPackaged || process.env.SARHA_HIDDEN) return;
+  const { autoUpdater } = updater;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on("update-downloaded", (info) => {
+    updateState = "ready";
+    makeTray();
+    new Notification({ title: `Sara ${info.version} is ready`, body: "It installs when you quit Sara, or choose \"Restart to update\" from her tray icon.", icon: ICON, silent: true }).show();
+  });
+  autoUpdater.on("error", () => (updateState = updateState === "checking" ? "failed" : updateState));
+  const check = () => updateState !== "ready" && autoUpdater.checkForUpdates().catch(() => {});
+  setTimeout(check, 30_000);
+  setInterval(check, 6 * 60 * 60_000);
+}
+
+async function checkUpdatesNow() {
+  if (!app.isPackaged) return;
+  const { autoUpdater } = updater;
+  updateState = "checking";
+  try {
+    const got = await autoUpdater.checkForUpdates();
+    const newer = got?.isUpdateAvailable;
+    if (updateState !== "ready") updateState = newer ? "checking" : "latest";
+    new Notification({ title: "Sara", body: newer ? `Downloading Sara ${got.updateInfo.version}…` : `You have the latest Sara (${app.getVersion()}).`, icon: ICON, silent: true }).show();
+  } catch {
+    updateState = "failed";
+    new Notification({ title: "Sara", body: "Couldn't check for updates. Check your internet and try again.", icon: ICON, silent: true }).show();
+  }
+}
+
 function makeTray() {
+  tray?.destroy();
   tray = new Tray(ICON);
   tray.setToolTip("Sara");
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: "Open Sara", click: wakeUp },
       { label: "API keys…", click: changeKeys },
+      ...(app.isPackaged
+        ? [
+            updateState === "ready"
+              ? { label: "Restart to update", click: () => ((quitting = true), updater.autoUpdater.quitAndInstall(true, true)) }
+              : { label: `Check for updates (v${app.getVersion()})`, click: checkUpdatesNow },
+          ]
+        : []),
       { type: "separator" },
       {
         label: "Quit Sara",
@@ -528,6 +571,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.whenReady().then(async () => {
     keys.setup({ data: DATA, root: ROOT, icon: ICON, bundledDb, bundledNode: Boolean(NODE_DIR && fs.existsSync(path.join(NODE_DIR, "node.exe"))) });
+    if (!keys.hasKey() && process.env.SARHA_HIDDEN) return app.quit(); // test: koi khidki na khule
     if (!keys.hasKey()) {
       // Pehli baar: user apni Gemini key daale aur MongoDB check ho, tabhi Sara shuru
       settingUp = true;
@@ -542,6 +586,7 @@ if (!app.requestSingleInstanceLock()) {
     watchLock();
     openWindow();
     if (!process.env.SARHA_HIDDEN) makeTray();
+    watchUpdates();
     shortcutForTaskbar();
     ipcMain.on("wake", (event) => ours(event.senderFrame?.url ?? "") && wakeUp());
     try {

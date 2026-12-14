@@ -13,6 +13,13 @@ const SEARCH = {
   github: (q) => `https://github.com/search?q=${q}`,
   reddit: (q) => `https://www.reddit.com/search/?q=${q}`,
   maps: (q) => `https://www.google.com/maps/search/${q}`,
+  imdb: (q) => `https://www.imdb.com/find/?q=${q}`,
+  stackoverflow: (q) => `https://stackoverflow.com/search?q=${q}`,
+  ycombinator: () => "https://news.ycombinator.com/", // log front page hi chahte hain
+  "news.google": (q) => `https://news.google.com/search?q=${q}`,
+  myntra: (q) => `https://www.myntra.com/${q}`,
+  quora: (q) => `https://www.quora.com/search?q=${q}`,
+  "translate.google": (q) => `https://translate.google.com/?sl=auto&tl=en&text=${q}`,
 };
 
 /** Website ka saaf pata. Sirf naam aur raasta, taaki pate mein chhupa kar kuch bahar na jaaye. */

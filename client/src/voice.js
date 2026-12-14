@@ -429,7 +429,7 @@ export function createVoice(on) {
     nearby.push(voiced && level > Math.max(0.012, usual * 1.8));
     if (nearby.length > 10) nearby.shift();
     if (!playing.size && nearby.filter(Boolean).length >= 4) {
-      duck(3500);
+      duck(3500, 0.45); // thoda hi: shayad Sara se nahi, kisi aur se baat ho rahi hai. Naam liya to "named" poora dheema karta hai.
       // Gaane ke beech paas se koi bola: Sara ko batao, taaki bina naam ki farmaish ("zara skip karo") bhi sune
       if (mediaPlaying() && link && opened(link) && now - nearSentAt > 1000) {
         nearSentAt = now;
