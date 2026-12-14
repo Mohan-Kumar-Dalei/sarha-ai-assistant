@@ -11,8 +11,24 @@ import Message from "./Message.jsx";
 import { MOODS } from "./moods.js";
 import { getHud, onLook } from "./look.js";
 import Settings from "./Settings.jsx";
-const Weather = lazy(() => import("./Weather.jsx")); // bada hai (globe): tabhi aaye jab khule
-const NewsTV = lazy(() => import("./NewsTV.jsx"));
+/**
+ * Alag file tabhi aaye jab khule. App chalte-chalte naya build ho jaaye (purani file hat jaaye) to crash nahi:
+ * ek baar page reload karke nayi file lo (sessionStorage se pakka ki baar-baar reload na ho).
+ */
+const later = (load) =>
+  lazy(() =>
+    load().then(
+      (m) => (sessionStorage.removeItem("sara-reloaded"), m),
+      (err) => {
+        if (sessionStorage.getItem("sara-reloaded")) throw err;
+        sessionStorage.setItem("sara-reloaded", "1");
+        location.reload();
+        return new Promise(() => {});
+      },
+    ),
+  );
+const Weather = later(() => import("./Weather.jsx")); // bada hai (globe): tabhi aaye jab khule
+const NewsTV = later(() => import("./NewsTV.jsx"));
 import { useCamera } from "./useCamera.js";
 import { useScreen } from "./useScreen.js";
 import { useVoice } from "./useVoice.js";
