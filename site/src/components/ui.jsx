@@ -27,15 +27,15 @@ export function Reveal({ as: Tag = "div", delay = 0, className = "", children, .
 
 const BTN = {
   primary:
-    "relative overflow-hidden text-[#03121e] bg-gradient-to-r from-cyan via-sky to-[#4f8dff] shadow-[0_10px_30px_-10px_rgb(56_170_255/0.7),inset_0_0_0_1px_rgb(255_255_255/0.15)] hover:shadow-[0_16px_36px_-10px_rgb(56_170_255/0.85),inset_0_0_0_1px_rgb(255_255_255/0.25)]",
-  ghost: "text-fg bg-white/[0.04] ring-1 ring-inset ring-line hover:bg-white/[0.08]",
+    "relative overflow-hidden text-[#021018] bg-gradient-to-r from-cyan via-sky to-[#4f8dff] shadow-[0_10px_30px_-10px_rgb(56_170_255/0.7),inset_0_0_0_1px_rgb(255_255_255/0.15)] hover:shadow-[0_16px_36px_-10px_rgb(56_170_255/0.85),inset_0_0_0_1px_rgb(255_255_255/0.25)]",
+  ghost: "text-fg bg-white/[0.05] ring-1 ring-inset ring-white/15 hover:bg-white/[0.1] hover:ring-white/25",
 };
 
 export function Button({ variant = "primary", size = "lg", className = "", children, ...rest }) {
-  const pad = size === "sm" ? "px-4 py-2 text-sm rounded-xl" : "px-6 py-3.5 text-base rounded-2xl";
+  const pad = size === "sm" ? "h-9 px-4 text-sm rounded-xl" : "h-14 px-7 text-[17px] rounded-2xl";
   return (
     <a
-      className={`group inline-flex items-center justify-center gap-2.5 font-semibold no-underline transition duration-200 ease-out-soft hover:-translate-y-0.5 ${pad} ${BTN[variant]} ${className}`}
+      className={`group inline-flex items-center justify-center gap-2.5 font-bold tracking-[0.01em] no-underline whitespace-nowrap transition duration-200 ease-out-soft hover:-translate-y-0.5 ${pad} ${BTN[variant]} ${className}`}
       {...rest}
     >
       {variant === "primary" && (

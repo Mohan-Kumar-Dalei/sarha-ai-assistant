@@ -60,14 +60,14 @@ export function DownloadCta() {
             <img src="/sara-logo.svg" alt="" width="84" height="84" className="mx-auto" />
             <h2 className="mt-5 font-display text-[clamp(34px,4.2vw,52px)] font-bold leading-[1.05]">Download Sara</h2>
             <p className="mx-auto mt-4 max-w-xl text-muted">
-              Version 1.0 for Windows 10 and 11 (64-bit). One installer with everything inside; you only add your keys.
+              Version 1.0.1 for Windows 10 and 11 (64-bit), about 240 MB. One installer with everything inside; you only add your keys.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3.5">
               <Button href={EXE} className="w-full sm:w-auto">
-                <Download size={20} strokeWidth={2.2} /> Download Sara-Setup.exe
+                <Download size={20} strokeWidth={2.4} /> Download for Windows
               </Button>
               <Button href={APK} variant="ghost" className="w-full sm:w-auto">
-                <Smartphone size={18} /> Android app (APK)
+                <Smartphone size={20} /> Android app
               </Button>
             </div>
             <p className="mt-6 inline-flex items-center gap-2 text-sm text-muted">
