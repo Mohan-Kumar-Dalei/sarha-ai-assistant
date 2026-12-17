@@ -11,6 +11,7 @@ import Message from "./Message.jsx";
 import { MOODS } from "./moods.js";
 import { getHud, onLook } from "./look.js";
 import Settings from "./Settings.jsx";
+import Update, { useUpdate } from "./Update.jsx";
 /**
  * Alag file tabhi aaye jab khule. App chalte-chalte naya build ho jaaye (purani file hat jaaye) to crash nahi:
  * ek baar page reload karke nayi file lo (sessionStorage se pakka ki baar-baar reload na ho).
@@ -89,6 +90,7 @@ export default function App() {
   const [tv, setTv] = useState(null); // News TV: kaunsa channel
   const [jobs, setJobs] = useState([]); // research, browser, PC: abhi chal rahe kaam
   const web = useBrowser();
+  const [update, hideUpdate] = useUpdate(); // naya version: poori screen
   const abort = useRef(null);
   const scroller = useRef(null);
   const input = useRef(null);
@@ -346,7 +348,7 @@ export default function App() {
           </dl>
         </header>
 
-        {web.open && <Browser now={web} hidden={settings || Boolean(weather) || Boolean(tv)} />}
+        {web.open && <Browser now={web} hidden={settings || Boolean(weather) || Boolean(tv) || Boolean(update)} />}
         {weather && (
           <Suspense fallback={null}>
             <Weather place={weather} onClose={closeWeather} />
@@ -504,6 +506,8 @@ export default function App() {
       {settings && (
         <Settings mind={mind} camera={camera} hold={voice.audio} onMind={setMind} onLearnFace={learnFace} onCleared={() => setMessages([])} onClose={() => setSettings(false)} />
       )}
+
+      {update && <Update found={update} onClose={hideUpdate} />}
 
       {learning && (
         <div className="learning" role="status" aria-live="polite">

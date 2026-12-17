@@ -484,37 +484,32 @@ function shortcutForTaskbar() {
   } catch {}
 }
 
-// ── Apne aap update (electron/update.js) ───────────────────────────────────
+// ── Naya version (electron/update.js) ──────────────────────────────────────
 
-const tellUpdate = (title, body) => new Notification({ title, body, icon: ICON, silent: true }).show();
+function tellUpdate(title, body) {
+  const note = new Notification({ title, body, icon: ICON, silent: true });
+  note.on("click", wakeUp);
+  note.show();
+}
 
 function watchUpdates() {
   if (!app.isPackaged || process.env.SARHA_HIDDEN) return;
-  update.watch((version) => {
+  update.watch((found) => {
     makeTray();
-    tellUpdate(`Sara ${version} is ready`, "Open Settings → Updates and press Restart to update, or it installs when you quit Sara.");
+    win?.webContents.send("update:new", found); // poori screen: client/src/Update.jsx
+    tellUpdate(`Sara ${found.next} is ready`, "Open Sara to download the new version.");
   });
 }
 
 async function checkUpdatesNow() {
-  const { state, next, version } = await update.check();
+  const { state, version } = await update.check();
   if (state === "failed") tellUpdate("Sara", "Couldn't check for updates. Check your internet and try again.");
-  else if (state !== "ready") tellUpdate("Sara", state === "downloading" ? `Downloading Sara ${next}…` : `You have the latest Sara (${version}).`);
-}
-
-/** Pehle server, AI aur database band, taaki installer ko unki files khuli na milein. */
-async function installUpdate() {
-  if (quitting || update.status().state !== "ready") return;
-  quitting = true;
-  running.ai?.kill();
-  running.server?.kill();
-  await stopDb();
-  update.install();
+  else if (state === "latest") tellUpdate("Sara", `You have the latest Sara (${version}).`);
 }
 
 ipcMain.handle("update", (event, what) => {
   if (!ours(event.senderFrame?.url ?? "")) return null;
-  if (what === "install") installUpdate();
+  if (what === "download") update.download();
   return what === "check" ? update.check() : update.status();
 });
 
@@ -528,8 +523,8 @@ function makeTray() {
       { label: "API keys and Gmail…", click: changeKeys },
       ...(app.isPackaged
         ? [
-            update.status().state === "ready"
-              ? { label: "Restart to update", click: installUpdate }
+            update.status().next
+              ? { label: `Download Sara ${update.status().next}`, click: update.download }
               : { label: `Check for updates (v${app.getVersion()})`, click: checkUpdatesNow },
           ]
         : []),

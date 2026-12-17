@@ -386,3 +386,22 @@ label.quiet.button { display: inline-flex; align-items: center; cursor: pointer;
 .skills .steps li { display: flex; gap: 10px; align-items: flex-start; }
 .skills .steps img { width: 120px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; flex: none; border: 1px solid var(--line); }
 .skills textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: inherit; resize: vertical; }
+
+/* Naya version: poori screen (Update.jsx) */
+.update-screen { position: fixed; inset: 0; z-index: 70; display: grid; overflow: auto; padding: 32px 24px; background: radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%), var(--void); }
+.update-screen .box { width: min(600px, 100%); margin: auto; text-align: center; }
+.update-screen .versions { margin: 0; color: var(--dim); font: 500 1.25rem/1 var(--hud); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+.update-screen .versions strong { color: var(--ink); font-size: 1.7rem; font-weight: 600; }
+.update-screen h2 { margin: 14px 0 24px; font: 600 clamp(2rem, 4.5vw, 3rem)/1.1 var(--hud); text-wrap: balance; }
+.update-screen .notes { max-height: 38vh; overflow-y: auto; padding: 18px 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); text-align: left; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.update-screen .notes p { margin: 0 0 8px; }
+.update-screen .notes ul { margin: 0 0 14px; padding-left: 20px; }
+.update-screen .notes > :last-child { margin-bottom: 0; }
+.update-screen ol { display: grid; gap: 16px; margin: 0; padding: 20px 22px 20px 44px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); text-align: left; }
+.update-screen li::marker { color: var(--ink); font-weight: 600; }
+.update-screen ol span { display: block; color: var(--dim); }
+.update-screen .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
+.update-screen .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 28px; border-radius: 999px; font: 600 1.15rem/1 var(--hud); letter-spacing: 0.03em; }
+.update-screen .go { border: 0; background: var(--accent); color: var(--on-accent); }
+.update-screen .later { border: 1px solid var(--line); background: transparent; color: var(--text); }
+.update-screen .hint { margin-top: 14px; }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, Smartphone, Plus, ShieldCheck } from "lucide-react";
 import { Button, Ext, Reveal, SectionHead } from "./ui.jsx";
 import { APK, EXE, NGROK, RELEASES, REPO } from "../links.js";
@@ -50,7 +50,17 @@ export function Phone() {
   );
 }
 
+// Sara ki update screen yahan ?update=1 ke saath laati hai (electron/update.js): installer khud utarna shuru ho.
+const UPDATING = new URLSearchParams(location.search).has("update");
+
 export function DownloadCta() {
+  useEffect(() => {
+    if (!UPDATING) return;
+    document.getElementById("download")?.scrollIntoView({ behavior: "instant" });
+    history.replaceState(null, "", "/#download"); // reload par dobara download na ho
+    const timer = setTimeout(() => location.assign(EXE), 800);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <section id="download" className="py-20 md:py-28">
       <div className="wrap">
@@ -58,9 +68,11 @@ export function DownloadCta() {
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_100%_at_50%_0%,rgb(56_170_255/0.18),transparent_70%)]" />
           <div className="relative">
             <img src="/sara-logo.svg" alt="" width="84" height="84" className="mx-auto" />
-            <h2 className="mt-5 font-display text-[clamp(34px,4.2vw,52px)] font-bold leading-[1.05]">Download Sara</h2>
-            <p className="mx-auto mt-4 max-w-xl text-muted">
-              Version 1.0.3 for Windows 10 and 11 (64-bit), about 240 MB. One installer with everything inside; you only add your keys.
+            <h2 className="mt-5 font-display text-[clamp(34px,4.2vw,52px)] font-bold leading-[1.05]">{UPDATING ? "Your update is downloading" : "Download Sara"}</h2>
+            <p className="mx-auto mt-4 max-w-xl text-muted" role={UPDATING ? "status" : undefined}>
+              {UPDATING
+                ? "When Sara-Setup.exe is ready, open it and press Next, then Install. Your chats, memories and keys stay. If the download didn't start, use the button below."
+                : "Version 1.0.4 for Windows 10 and 11 (64-bit), about 240 MB. One installer with everything inside; you only add your keys."}
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3.5">
               <Button href={EXE} className="w-full sm:w-auto">
@@ -86,7 +98,7 @@ const FAQ = [
   ["Where do my chats and photos go?", "Chats, memories, reminders and saved faces stay on your PC, in Sara's own folder. What you say, and any mail Sara reads for you, is sent to Gemini to get an answer. Pinecone stores only number codes of memories, not the words."],
   ['Why does Windows say "Windows protected your PC"?', "New apps without a paid code-signing certificate show this warning. Click More info, then Run anyway. Only download Sara from this page or its GitHub page."],
   ["Do I need to install MongoDB, Python or Node.js?", "No. The installer brings everything: Sara's own database, Python, Node.js and the face models. You only paste your keys."],
-  ["How do I get new versions?", "Sara updates herself. When a new version is out, she downloads it quietly and installs it the next time you quit her. To update right away, open Settings → Updates (or right-click her tray icon in version 1.0.1). The Android app, from version 1.3, also tells you when an update is ready; if yours is older, download it here once and install it over the old one."],
+  ["How do I get new versions?", "Sara shows a full screen when a new version is out. Press Download: this website opens and the installer downloads. Run it and press Next; your chats, memories and keys stay. You can also check any time in Settings → Updates. (Versions 1.0.1 to 1.0.3 update by themselves.) The Android app, from version 1.3, also tells you when an update is ready; if yours is older, download it here once and install it over the old one."],
   ["Can she read and answer my mail?", "Yes, if you connect Gmail in Settings → Mail with your address and an app password. She tells you about new personal mail and reads any mail you ask for. She replies only when you tell her to, and only after you see the full reply and press Allow."],
   ["Can I give her a different name?", "Yes. Open Settings → You → Her name and type any name. She calls herself that and answers when you call her by it. Sara is just the default."],
   ["How do I change my keys?", "Right-click Sara's icon in the taskbar tray and choose API keys and Gmail…. Paste the new key and press Start Sara."],

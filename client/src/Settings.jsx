@@ -557,23 +557,25 @@ function Mail({ onError }) {
   );
 }
 
-/** Naya version (electron/update.js): dekho, download hote dekho, aur lagao. */
+/** Naya version (electron/update.js): dekho, aur website se installer utaaro. */
 function Updates({ onError }) {
   const [s, setS] = useState(null);
+  const [checking, setChecking] = useState(false);
   const ask = (what) => window.desktop.update(what).then(setS, () => onError("Couldn't check for updates. Try again."));
   useEffect(() => {
     ask();
-    const t = setInterval(ask, 1500);
-    return () => clearInterval(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return <p className="hint">Loading</p>;
-  const busy = s.state === "checking" || s.state === "downloading";
   const says = {
-    checking: "Checking for a new version…",
-    downloading: `Downloading Sara ${s.next}: ${s.percent}%`,
-    ready: `Sara ${s.next} is ready to install`,
+    new: `Sara ${s.next} is ready to download`,
     latest: "You have the latest version",
-    failed: "Couldn't get the update. Check your internet and try again.",
+    failed: "Couldn't check for updates. Check your internet and try again.",
+  };
+  const press = async () => {
+    if (s.next) return ask("download");
+    setChecking(true);
+    await ask("check");
+    setChecking(false);
   };
   return (
     <>
@@ -581,16 +583,16 @@ function Updates({ onError }) {
         <span>
           Sara {s.version}
           <small className="hint" role="status">
-            {s.on ? says[s.state] || "Sara looks for new versions by herself" : "Updates work in the installed app only"}
+            {!s.on ? "This Sara runs from the project folder, so it is always current" : checking ? "Checking for a new version…" : says[s.state] || "Sara looks for new versions by herself"}
           </small>
         </span>
         {s.on && (
-          <button type="button" className="mic" disabled={busy} onClick={() => ask(s.state === "ready" ? "install" : "check")}>
-            {s.state === "ready" ? "Restart to update" : "Check for updates"}
+          <button type="button" className="mic" disabled={checking} onClick={press}>
+            {s.next ? "Download" : "Check for updates"}
           </button>
         )}
       </div>
-      <p className="hint">New versions download quietly. If you don&apos;t restart, the update installs the next time you quit Sara. Your chats, memories and keys stay as they are.</p>
+      {s.on && <p className="hint">Download opens Sara&apos;s website and gets the installer. Run it and press Next; your chats, memories and keys stay as they are.</p>}
     </>
   );
 }

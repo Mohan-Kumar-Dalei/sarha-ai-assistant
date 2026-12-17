@@ -1,6 +1,6 @@
 {
   "name": "sara",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,7 +15,6 @@
     "bundle-extras": "node scripts/bundle-extras.mjs"
   },
   "dependencies": {
-    "electron-updater": "^6.8.11",
     "express": "^5.3.0",
     "mongoose": "^9.13.4",
     "ws": "^8.23.2"
