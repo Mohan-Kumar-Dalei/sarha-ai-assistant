@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld("desktop", {
   onDesk: (fn) => ipcRenderer.on("desk", (_e, state) => fn(state)),
   theme: (mode) => ipcRenderer.send("theme", mode),
   pointer: (look) => ipcRenderer.send("pointer", look),
+  keys: () => ipcRenderer.send("keys"), // setup khidki: API keys aur Gmail
+  update: (what) => ipcRenderer.invoke("update", String(what ?? "")), // "check", "install", ya sirf haal
   wake: () => ipcRenderer.send("wake"),
   phone: (what, arg) => ipcRenderer.invoke("phone", what, String(arg ?? "").slice(0, 120)),
   // Anjaan chehra: "on" / "off" (PC band), "save" (photo), "list", "clear"

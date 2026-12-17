@@ -239,15 +239,20 @@ async function picture(here) {
   return { picture: mine.thumbnail.toJPEG(72).toString("base64") };
 }
 
-/** User se poochho: true (Allow), false (Don't) ya null (jawab nahi aaya). */
-export function ask(what, low, near) {
+/**
+ * User se poochho: true (Allow), false (Don't) ya null (jawab nahi aaya).
+ * apart(khidki): PC ke kaam se alag, badi khidki (mail.js); Esc ya PC ka kaam khatam hone se band nahi hoti.
+ */
+export function ask(what, low, near, apart) {
   return new Promise((done) => {
     const area = (near ? screen.getDisplayMatching(near) : (screen.getAllDisplays().find((d) => d.id === shared.id) ?? screen.getPrimaryDisplay())).workArea;
     const width = Math.min(480, area.width - 32);
-    const height = 280;
+    const height = apart ? Math.min(520, area.height - 32) : 280;
     // Jis cheez par arrow hai use dhake nahi.
     const y = low ? area.y + 24 : area.y + area.height - height - 24;
-    const mine = (card = panel({ x: Math.round(area.x + (area.width - width) / 2), y, width, height }));
+    const mine = panel({ x: Math.round(area.x + (area.width - width) / 2), y: apart ? Math.round(area.y + (area.height - height) / 2) : y, width, height });
+    if (apart) apart(mine);
+    else card = mine;
     let over = false;
     const end = (yes) => {
       if (over) return;

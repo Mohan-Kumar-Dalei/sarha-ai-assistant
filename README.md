@@ -5,6 +5,7 @@ Sara is a desktop AI companion that talks with you by voice and sees you through
 - **Voice calls** in Hindi, English, Hinglish, Odia and more, with moods and a personality (companion or professional assistant).
 - **Sees you**: recognises saved faces, notices smiles, laughter, sadness and anger, and guards your PC from strangers.
 - **Works for you**: researches the web, builds premium websites (React, MERN), opens apps and files, browses, and sets reminders.
+- **Watches your Gmail** (IMAP): tells you about new personal mail and finds or reads any mail you ask for. She replies (SMTP) only when you tell her to, and only after you press Allow on the full text.
 - **Extras**: live gold, silver and currency rates, weather, News TV and singing.
 - **Animated HUDs**: Reactor, Orb, Wave, Threads, Gyro, Console and Iris, each with its own power-on animation.
 
@@ -16,6 +17,7 @@ Sara is a desktop AI companion that talks with you by voice and sees you through
 2. On first start, paste your **Gemini API key** (free from https://aistudio.google.com/apikey).
    - Optionally add an **OpenRouter API key** (https://openrouter.ai/settings/keys): a backup brain for research and websites.
    - Optionally also paste a **Pinecone API key** for long-term memory.
+   - Optionally connect **Gmail** with your address and a Google [app password](https://myaccount.google.com/apppasswords) (needs 2-Step Verification). To do it later, go to Settings → Mail.
 3. Allow the mic and say "Hi Sara".
    - Want another name for her? Change it in Settings → You → Her name.
 
@@ -52,4 +54,4 @@ The website is in `site/` (React + Tailwind). On Netlify, connect this repo; `ne
 
 ## Privacy
 
-Nothing personal is stored in this repository. API keys, chats, faces and logs live only in your local `.data` folder, which is never uploaded.
+Nothing personal is stored in this repository. API keys, chats, faces and logs live only in your local `.data` folder, which is never uploaded. The Gmail app password is encrypted with Windows' own key store. Any mail Sara checks, reads or tells you about is sent to Google Gemini, like the rest of your talk.

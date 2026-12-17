@@ -33,6 +33,7 @@
       .tag { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 9px; }
       .tag.req { color: var(--orange); border-color: #5a2f17; }
       .hint { margin: 0; color: var(--muted); font-size: 13px; }
+      section > label { font-size: 13px; font-weight: 600; }
       input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #060b11; color: var(--text); font: 14px Consolas, monospace; }
       input:focus-visible, button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
       input[aria-invalid="true"] { border-color: var(--bad); }
@@ -99,8 +100,24 @@
             <button type="button" class="link" data-link="openrouter">Get a free key at OpenRouter</button>
           </section>
 
+          <section>
+            <div class="head"><span class="num">4</span><h2>Gmail</h2><span class="tag">For your mail</span></div>
+            <p class="hint">Sara watches for new mail and replies only when you tell her to. Optional. The password is encrypted on this PC. Any mail she checks, reads or tells you about goes to Google Gemini, like the rest of your talk.</p>
+            <label for="mailUser">Gmail address</label>
+            <input id="mailUser" type="email" autocomplete="off" spellcheck="false" placeholder="name@gmail.com" aria-describedby="mailUser-err" />
+            <p class="err" id="mailUser-err" role="alert"></p>
+            <label for="mailPass">App password</label>
+            <input id="mailPass" type="password" autocomplete="off" spellcheck="false" placeholder="16 letters from Google" aria-describedby="mailPass-hint mailPass-err" />
+            <p class="err" id="mailPass-err" role="alert"></p>
+            <p class="hint" id="mailPass-hint">This is not your normal Google password. Turn on 2-Step Verification first, then create an app password named "Sara" and paste it here.</p>
+            <button type="button" class="link" data-link="mailUser">1. Turn on 2-Step Verification</button>
+            <button type="button" class="link" data-link="mailPass">2. Create an app password</button>
+            <button type="button" class="ghost" id="mail-off" style="justify-self: start" hidden>Disconnect Gmail</button>
+            <p class="hint" id="mail-note" role="status"></p>
+          </section>
+
           <section id="mongo-box">
-            <div class="head"><span class="num">4</span><h2>MongoDB on this PC</h2><span class="tag req">Required</span></div>
+            <div class="head"><span class="num">5</span><h2>MongoDB on this PC</h2><span class="tag req">Required</span></div>
             <p class="hint">Sara keeps your chats, memories and reminders in MongoDB, on your own PC. Install "MongoDB Community Server" and keep "Install as a Service" ticked.</p>
             <div class="status" id="mongo" data-ok="">
               <i class="dot"></i><span id="mongo-text">Checking…</span>
@@ -111,7 +128,7 @@
           </section>
 
           <section id="node-box">
-            <div class="head"><span class="num">5</span><h2>Node.js</h2><span class="tag">For building websites</span></div>
+            <div class="head"><span class="num">6</span><h2>Node.js</h2><span class="tag">For building websites</span></div>
             <p class="hint">Sara builds React and MERN websites for you with Node.js. Everything else works without it.</p>
             <div class="status" id="node" data-ok="">
               <i class="dot"></i><span id="node-text">Checking…</span>
@@ -153,23 +170,35 @@
         if (s.bundledDb && s.bundledNode && !s.again) $("sub").textContent = "Just paste your keys and Sara is ready. Everything else is already installed. Your keys stay on this PC only.";
         if (s.again) {
           $("title").textContent = "Sara's keys";
-          $("sub").textContent = "Paste a new key to change it. Leave a box empty to keep the key you have.";
+          $("sub").textContent = "Paste a new key to change it. Leave a box empty to keep what you have.";
+        }
+        if (s.mailUser) {
+          $("mailUser").placeholder = `Saved: ${s.mailUser}`;
+          $("mailPass").placeholder = "Saved. Paste a new app password to change it";
+          $("mail-off").hidden = false;
         }
         if (s.hasGemini) $("gemini").placeholder = "Saved. Paste a new key to change it";
         if (s.hasPinecone) $("pinecone").placeholder = "Saved. Paste a new key to change it";
         if (s.hasOpenRouter) $("openrouter").placeholder = "Saved. Paste a new key to change it";
       });
+      $("mail-off").addEventListener("click", async () => {
+        if (!(await window.setup.mailOff())) return;
+        $("mail-off").hidden = true;
+        $("mailUser").value = $("mailPass").value = "";
+        $("mailUser").placeholder = "name@gmail.com";
+        $("mailPass").placeholder = "16 letters from Google";
+        $("mail-note").textContent = "Gmail is disconnected and the password is deleted from this PC. You can also delete the app password in your Google account.";
+      });
       setInterval(() => !$("mongo-box").hidden && $("mongo").dataset.ok !== "true" && recheck(), 4000);
 
       $("form").addEventListener("submit", async (e) => {
         e.preventDefault();
-        for (const f of ["gemini", "pinecone", "openrouter", "mongo"]) $(`${f}-err`).textContent = "";
-        $("gemini").removeAttribute("aria-invalid");
-        $("pinecone").removeAttribute("aria-invalid");
-        $("openrouter").removeAttribute("aria-invalid");
+        const boxes = ["gemini", "pinecone", "openrouter", "mailUser", "mailPass"];
+        for (const f of [...boxes, "mongo"]) $(`${f}-err`).textContent = "";
+        for (const f of boxes) $(f).removeAttribute("aria-invalid");
         $("go").disabled = true;
         $("go").textContent = "Checking your keys…";
-        const res = await window.setup.save({ gemini: $("gemini").value, pinecone: $("pinecone").value, openrouter: $("openrouter").value });
+        const res = await window.setup.save(Object.fromEntries(boxes.map((f) => [f, $(f).value])));
         if (res?.ok) {
           $("go").textContent = "All set";
           $("done").textContent = "Starting Sara…";

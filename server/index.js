@@ -139,6 +139,16 @@ function writeAiName(name) {
   } catch {}
 }
 
+// Gmail juda hai? (ai/mail.py) Settings ka "Mail" panna; password yahan kabhi nahi aata
+app.get("/api/mail", async (_req, res) => {
+  try {
+    const up = await fetch(`${AI}/mail`, { signal: AbortSignal.timeout(8000) });
+    res.json(await up.json());
+  } catch {
+    res.status(503).json({ error: AI_DOWN });
+  }
+});
+
 const SKILLS_DIR = path.join(process.env.SARHA_DATA || path.join(import.meta.dirname, "..", ".data"), "skills");
 
 app.get("/api/skills", async (_req, res) => {

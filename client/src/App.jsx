@@ -215,7 +215,10 @@ export default function App() {
       if (event.what !== "news_tv") setWeather(null);
       if (event.what !== "weather") setTv(null);
     }
-    else if (event.type === "reminder") {
+    else if (event.type === "mail") {
+      setNews(event.title);
+      tell("mail", event.text, { urgent: true });
+    } else if (event.type === "reminder") {
       add([event.message]);
       if (!tell("remind", event.text, { force: true })) chime();
     }

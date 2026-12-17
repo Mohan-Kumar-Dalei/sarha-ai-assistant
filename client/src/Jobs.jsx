@@ -1,4 +1,4 @@
-import { Code2, Globe, GraduationCap, MousePointer2, Search } from "lucide-react";
+import { Code2, Globe, GraduationCap, Mail, MousePointer2, Search } from "lucide-react";
 import Sites from "./Sites.jsx";
 
 const KIND = {
@@ -6,6 +6,7 @@ const KIND = {
   browse: [Globe, "Browsing"],
   use_computer: [MousePointer2, "Working on your PC"],
   write_code: [Code2, "Writing code"],
+  reply_mail: [Mail, "Replying to a mail"],
   do_skill: [MousePointer2, "Doing your task"],
   stop_learning: [GraduationCap, "Learning your task"],
   fix_skill: [GraduationCap, "Updating what I learned"],

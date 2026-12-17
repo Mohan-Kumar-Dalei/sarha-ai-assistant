@@ -31,6 +31,8 @@ export const forgetAll = () => ask("/api/memories", { method: "DELETE" });
 
 export const getReminders = () => ask("/api/reminders");
 export const cancelReminder = (id) => ask(`/api/reminders/${id}`, { method: "DELETE" });
+/** Gmail juda hai? { on, address, problem, checked } */
+export const getMail = () => ask("/api/mail");
 export const notice = (pictures) => ask("/api/notice", json("POST", pictures));
 /** Sikhaye hue kaam (ai/skills.py). */
 export const getSkills = () => ask("/api/skills");

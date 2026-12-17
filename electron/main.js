@@ -22,8 +22,9 @@ import * as learn from "./learn.js";
 import * as sound from "./sound.js";
 import * as projects from "./projects.js";
 import { files } from "./files.js";
+import { mail } from "./mail.js";
 import { setPointerLook } from "./look.js";
-import updater from "electron-updater";
+import * as update from "./update.js";
 
 const ROOT = path.join(import.meta.dirname, "..");
 // npm run dev se alag port, taaki dono takraayein nahi.
@@ -279,6 +280,10 @@ function fromServer(msg) {
       : msg.job.act === "files" ? files(msg.job) : msg.job.act === "project" ? projects.project(msg.job) : (msg.job.where === "web" ? browser : hand).hand(msg.job))
       .catch(() => ({ error: "It did not work." }))
       .then((result) => running.server?.postMessage({ type: "answer", id: msg.id, result }));
+  else if (msg?.type === "mail")
+    mail(msg.job)
+      .catch(() => ({ error: "It did not work. The mail was NOT sent." }))
+      .then((result) => running.server?.postMessage({ type: "answer", id: msg.id, result }));
   else if (msg?.type === "notify" && Notification.isSupported()) {
     const note = new Notification({ title: msg.title, body: msg.body, icon: ICON });
     note.on("click", () => {
@@ -461,6 +466,8 @@ async function changeKeys() {
   if (saved) running.ai?.kill(); // band hote hi khud dobara chalta hai (start() ka retry), nayi keys ke saath
 }
 
+ipcMain.on("keys", (event) => ours(event.senderFrame?.url ?? "") && changeKeys());
+
 /** Developer mode (electron.exe se): Start Menu mein Sara ka shortcut, taaki taskbar par Electron nahi, Sara ka logo dikhe. */
 function shortcutForTaskbar() {
   if (app.isPackaged || process.env.SARHA_HIDDEN) return;
@@ -477,39 +484,39 @@ function shortcutForTaskbar() {
   } catch {}
 }
 
-// ── Apne aap update (GitHub Releases) ──────────────────────────────────────
-// Sirf install ki hui app mein. Naya version chupchaap download hota hai; Sara band karne par lag jaata hai.
-let updateState = ""; // "", "checking", "ready", "latest", "failed"
+// ── Apne aap update (electron/update.js) ───────────────────────────────────
+
+const tellUpdate = (title, body) => new Notification({ title, body, icon: ICON, silent: true }).show();
+
 function watchUpdates() {
   if (!app.isPackaged || process.env.SARHA_HIDDEN) return;
-  const { autoUpdater } = updater;
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.on("update-downloaded", (info) => {
-    updateState = "ready";
+  update.watch((version) => {
     makeTray();
-    new Notification({ title: `Sara ${info.version} is ready`, body: "It installs when you quit Sara, or choose \"Restart to update\" from her tray icon.", icon: ICON, silent: true }).show();
+    tellUpdate(`Sara ${version} is ready`, "Open Settings → Updates and press Restart to update, or it installs when you quit Sara.");
   });
-  autoUpdater.on("error", () => (updateState = updateState === "checking" ? "failed" : updateState));
-  const check = () => updateState !== "ready" && autoUpdater.checkForUpdates().catch(() => {});
-  setTimeout(check, 30_000);
-  setInterval(check, 6 * 60 * 60_000);
 }
 
 async function checkUpdatesNow() {
-  if (!app.isPackaged) return;
-  const { autoUpdater } = updater;
-  updateState = "checking";
-  try {
-    const got = await autoUpdater.checkForUpdates();
-    const newer = got?.isUpdateAvailable;
-    if (updateState !== "ready") updateState = newer ? "checking" : "latest";
-    new Notification({ title: "Sara", body: newer ? `Downloading Sara ${got.updateInfo.version}…` : `You have the latest Sara (${app.getVersion()}).`, icon: ICON, silent: true }).show();
-  } catch {
-    updateState = "failed";
-    new Notification({ title: "Sara", body: "Couldn't check for updates. Check your internet and try again.", icon: ICON, silent: true }).show();
-  }
+  const { state, next, version } = await update.check();
+  if (state === "failed") tellUpdate("Sara", "Couldn't check for updates. Check your internet and try again.");
+  else if (state !== "ready") tellUpdate("Sara", state === "downloading" ? `Downloading Sara ${next}…` : `You have the latest Sara (${version}).`);
 }
+
+/** Pehle server, AI aur database band, taaki installer ko unki files khuli na milein. */
+async function installUpdate() {
+  if (quitting || update.status().state !== "ready") return;
+  quitting = true;
+  running.ai?.kill();
+  running.server?.kill();
+  await stopDb();
+  update.install();
+}
+
+ipcMain.handle("update", (event, what) => {
+  if (!ours(event.senderFrame?.url ?? "")) return null;
+  if (what === "install") installUpdate();
+  return what === "check" ? update.check() : update.status();
+});
 
 function makeTray() {
   tray?.destroy();
@@ -518,11 +525,11 @@ function makeTray() {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: "Open Sara", click: wakeUp },
-      { label: "API keys…", click: changeKeys },
+      { label: "API keys and Gmail…", click: changeKeys },
       ...(app.isPackaged
         ? [
-            updateState === "ready"
-              ? { label: "Restart to update", click: () => ((quitting = true), updater.autoUpdater.quitAndInstall(true, true)) }
+            update.status().state === "ready"
+              ? { label: "Restart to update", click: installUpdate }
               : { label: `Check for updates (v${app.getVersion()})`, click: checkUpdatesNow },
           ]
         : []),

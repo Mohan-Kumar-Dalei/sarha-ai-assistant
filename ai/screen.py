@@ -310,6 +310,14 @@ _place: dict[asyncio.Task, str] = {}  # kaam kahan chal raha hai: pc ya web
 _replaced: set[asyncio.Task] = set()  # naye hukm ne jinki jagah le li
 
 
+def track(job: asyncio.Task, where: str) -> None:
+    """Ye kaam bhi "ruko", "mat bhejo" par ruke (mail.py ka Allow card)."""
+    _jobs.add(job)
+    _place[job] = where
+    job.add_done_callback(_jobs.discard)
+    job.add_done_callback(lambda t: _place.pop(t, None))
+
+
 def replace(where: str) -> int:
     """User ne kaam sudhara ('back karo', 'phir se', 'ye nahi'): wahan ka purana kaam band, naya hi chale."""
     old = [t for t in _jobs if not t.done() and _place.get(t) == where]
@@ -347,10 +355,7 @@ async def do_task(client, node, task: str, name: str, on_ask=None, ask_first: bo
                     pass
 
     job = asyncio.create_task(turn())
-    _jobs.add(job)
-    _place[job] = where
-    job.add_done_callback(_jobs.discard)
-    job.add_done_callback(lambda t: _place.pop(t, None))
+    track(job, where)
     try:
         return await job
     except asyncio.CancelledError:

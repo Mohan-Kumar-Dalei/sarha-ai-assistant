@@ -1,6 +1,6 @@
 /** Sara ke wo kaam jo Python (Gemini) yahan se karwata hai. Har ek Gemini ko chhota sa jawab lautata hai. */
 import * as db from "./db.js";
-import { askApp, tell, toApp } from "./events.js";
+import { askApp, someoneThere, tell, toApp } from "./events.js";
 import * as memory from "./memory.js";
 import * as tv from "./tv.js";
 import * as reminders from "./reminders.js";
@@ -86,6 +86,33 @@ const run = {
     if (files && typeof files === "object") job.files = Object.fromEntries(Object.entries(files).slice(0, 120).map(([k, v]) => [text(k, 300), text(v, 400_000)]));
     if (packages && typeof packages === "object") job.packages = { client: [].concat(packages.client ?? []).slice(0, 30), server: [].concat(packages.server ?? []).slice(0, 30) };
     return (await askApp({ type: "hand", job }, 10 * 60_000)) ?? { error: "This only works in the Sara desktop app." };
+  },
+  /**
+   * Mail (ai/mail.py). look: abhi mail dikhana theek hai? (anjaan aadmi saamne ho to nahi)
+   * reply: poora jawab card par, user Allow dabaye tabhi { allowed: true }. cancel: card band.
+   */
+  async mail_ok({ op, me, to, name, other, subject, text }) {
+    if (!["look", "reply", "cancel"].includes(op)) return { error: "Unknown." };
+    const job = { op };
+    if (op === "reply") {
+      // Kaatna nahi: card par jo dikhe, bilkul wahi jaana chahiye
+      if (typeof text !== "string" || !text || text.length > 5000 || !to) return { error: "The reply is empty or too long. It was NOT sent." };
+      Object.assign(job, { me: String(me ?? ""), to: String(to), name: String(name ?? ""), other: String(other ?? ""), subject: String(subject ?? ""), text });
+    }
+    const got = await askApp({ type: "mail", job }, op === "reply" ? 130_000 : 5_000);
+    return got ?? (op === "reply" ? { error: "Mails can only be sent from the Sara desktop app. It was NOT sent." } : { ok: true });
+  },
+  /** Naye mail aaye: Windows notification, aur Sara bata de. Koi sunne wala na ho to baad mein (held). */
+  async new_mail({ total, mails }) {
+    if (!someoneThere()) return { held: true };
+    if ((await askApp({ type: "mail", job: { op: "look" } }, 5_000))?.error) return { held: true };
+    const n = Number(total) || 1;
+    const list = (Array.isArray(mails) ? mails : []).slice(0, 3).map((m) => ({ from: String(m?.from ?? "").slice(0, 40), subject: String(m?.subject ?? "").slice(0, 60) }));
+    if (!list.length) return { ok: true };
+    const title = n === 1 ? `New mail from ${list[0].from}` : `${n} new mails`;
+    toApp({ type: "notify", title, body: n === 1 ? list[0].subject : list.map((m) => `${m.from}: ${m.subject}`).join("\n") });
+    tell({ type: "mail", title, text: `${n} new. ${list.map((m) => `From ${m.from}: "${m.subject}"`).join("; ")}` });
+    return { ok: true };
   },
   /** Chal raha kaam (research, browser, PC): client/src/Jobs.jsx mein dikhta hai. */
   async progress({ id, kind, title, now, sites, over }) {

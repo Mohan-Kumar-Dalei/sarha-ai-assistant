@@ -203,6 +203,7 @@ export default function CallApp() {
     if (event.type === "messages") add(event.messages);
     else if (event.type === "mind") setMind((m) => ({ ...m, ...event.mind }));
     else if (event.type === "progress") setJobs((j) => nextJobs(j, event));
+    else if (event.type === "mail") voice.tell("mail", event.text, { urgent: true });
     else if (event.type === "reminder") {
       add([event.message]);
       voice.tell("remind", event.text, { force: true });

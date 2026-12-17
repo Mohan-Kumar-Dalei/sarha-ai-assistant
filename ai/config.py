@@ -48,6 +48,11 @@ def pinecone_key() -> str:
     return _key("PINECONE_API_KEY", r"pinecone[^\n]*?(pcsk_[\w\-]{20,})")
 
 
+def gmail() -> tuple[str, str]:
+    """(Gmail address, app password) setup screen se, ya developer ki ai/.env se. Na ho to khaali."""
+    return os.getenv("GMAIL_ADDRESS", "").strip(), "".join(os.getenv("GMAIL_APP_PASSWORD", "").split())
+
+
 def brave_key() -> str:
     """Zaroori nahi. Brave Search ki free key (2000 search/mahina) ho to research poore internet par."""
     return _key("BRAVE_API_KEY", r"brave[^\n]*?[-:=]\s*([\w\-]{20,})")

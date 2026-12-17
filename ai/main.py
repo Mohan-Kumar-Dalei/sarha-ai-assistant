@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+import contextlib
 import json
 import logging
 import os
@@ -18,6 +19,7 @@ from google.genai import types
 from pydantic import BaseModel, Field
 
 import brain
+import mail
 import memory
 from call import glue, run_call, spoken
 from config import CHAT_MODELS, LIVE_MODEL, gemini_key
@@ -38,10 +40,19 @@ from persona import (
 )
 import screen
 import skills
-from tools import REFUSED, SLOW, TOOLS, _skill_tool, clean_name, run_tool, wont
+from tools import REFUSED, SLOW, TOOLS, _skill_tool, clean_name, node, run_tool, wont
 
 log = logging.getLogger("uvicorn.error")
-app = FastAPI(title="Sara AI", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@contextlib.asynccontextmanager
+async def running(_app):
+    watching = asyncio.create_task(mail.watch(node))  # Gmail juda ho to naye mail par nazar
+    yield
+    watching.cancel()
+
+
+app = FastAPI(title="Sara AI", docs_url=None, redoc_url=None, openapi_url=None, lifespan=running)
 LOCAL_HOSTS = {"127.0.0.1", "localhost"}
 
 
@@ -477,6 +488,11 @@ async def skills_do(body: SkillIn):
     if body.act == "forget":
         return {"done": skills.remove(body.id)}
     return {"error": "Unknown."}
+
+
+@app.get("/mail")
+async def mail_state():
+    return mail.state()
 
 
 @app.websocket("/call")

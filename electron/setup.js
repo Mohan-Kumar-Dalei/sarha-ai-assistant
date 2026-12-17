@@ -1,6 +1,6 @@
 /**
  * Pehli baar ki setup screen: user apni Gemini key (zaroori), Pinecone key (yaadon ke liye) aur OpenRouter key
- * (research/website mein Gemini atke to bachaav) daalta hai,
+ * (research/website mein Gemini atke to bachaav) daalta hai, chahe to Gmail (address aur app password) bhi,
  * aur dekhta hai ki MongoDB is PC par chal raha hai. Keys sirf isi PC par, Windows ki taala-chaabi
  * (safeStorage) se band karke rakhi jaati hain; kabhi log nahi hoti.
  */
@@ -8,6 +8,7 @@ import { execFile } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
+import tls from "node:tls";
 import { BrowserWindow, ipcMain, safeStorage, shell } from "electron";
 
 let opts = { data: "", root: "", icon: "", bundledDb: false, bundledNode: false };
@@ -17,6 +18,8 @@ export function setup(o) {
   opts = { ...opts, ...o };
 }
 
+const NAMES = ["gemini", "pinecone", "openrouter", "mailUser", "mailPass"];
+
 function load() {
   try {
     const raw = JSON.parse(fs.readFileSync(file(), "utf8"));
@@ -25,9 +28,9 @@ function load() {
       if (raw.locked && safeStorage.isEncryptionAvailable()) return safeStorage.decryptString(Buffer.from(v, "base64"));
       return raw.locked ? "" : v;
     };
-    return { gemini: open(raw.gemini), pinecone: open(raw.pinecone), openrouter: open(raw.openrouter) };
+    return Object.fromEntries(NAMES.map((n) => [n, open(raw[n])]));
   } catch {
-    return { gemini: "", pinecone: "", openrouter: "" };
+    return Object.fromEntries(NAMES.map((n) => [n, ""]));
   }
 }
 
@@ -35,13 +38,18 @@ function save(keys) {
   const locked = safeStorage.isEncryptionAvailable();
   const close = (v) => (!v ? "" : locked ? safeStorage.encryptString(v).toString("base64") : v);
   fs.mkdirSync(opts.data, { recursive: true });
-  fs.writeFileSync(file(), JSON.stringify({ locked, gemini: close(keys.gemini), pinecone: close(keys.pinecone), openrouter: close(keys.openrouter) }), { mode: 0o600 });
+  fs.writeFileSync(file(), JSON.stringify({ locked, ...Object.fromEntries(NAMES.map((n) => [n, close(keys[n])])) }), { mode: 0o600 });
 }
 
 /** Python ko di jaane wali keys (jo setup screen par daali gayi). */
 export function keyEnv() {
   const k = load();
-  return { ...(k.gemini && { GEMINI_API_KEY: k.gemini }), ...(k.pinecone && { PINECONE_API_KEY: k.pinecone }), ...(k.openrouter && { OPENROUTER_API_KEY: k.openrouter }) };
+  return {
+    ...(k.gemini && { GEMINI_API_KEY: k.gemini }),
+    ...(k.pinecone && { PINECONE_API_KEY: k.pinecone }),
+    ...(k.openrouter && { OPENROUTER_API_KEY: k.openrouter }),
+    ...(k.mailUser && k.mailPass && { GMAIL_ADDRESS: k.mailUser, GMAIL_APP_PASSWORD: k.mailPass }),
+  };
 }
 
 /** Gemini key kahin se mil rahi hai? (setup screen, ya developer ki apni .env / keys file) */
@@ -110,7 +118,38 @@ async function checkOpenRouter(key) {
   }
 }
 
+/** Gmail se ek baar sign in karke dekho (IMAP). Kuch padha nahi jaata. "" = theek hai. */
+function checkGmail(user, pass) {
+  const lost = { field: "mailUser", error: "Couldn't reach Gmail. Check your internet and try again." };
+  return new Promise((done) => {
+    const s = tls.connect({ host: "imap.gmail.com", port: 993, servername: "imap.gmail.com" });
+    let got = "";
+    let asked = false;
+    const end = (bad) => {
+      clearTimeout(timer);
+      s.destroy();
+      done(bad);
+    };
+    const timer = setTimeout(() => end(lost), 15000);
+    s.on("error", () => end(lost));
+    s.on("close", () => end(lost));
+    s.on("data", (d) => {
+      got += d.toString("latin1");
+      if (!asked && /^\* OK.*\r\n/.test(got)) {
+        asked = true;
+        s.write(`a1 LOGIN "${user}" "${pass}"\r\n`); // dono ki jaanch pehle ho chuki: quote ya nayi line nahi ho sakti
+      }
+      const said = got.match(/^a1 (OK|NO|BAD)(.*)\r\n/m);
+      if (!said) return;
+      if (said[1] === "OK") return end("");
+      end({ field: "mailPass", error: "Google didn't accept this Gmail address and app password. Check the address, and use an app password, not your normal Google password." });
+    });
+  });
+}
+
 const LINKS = {
+  mailPass: "https://myaccount.google.com/apppasswords",
+  mailUser: "https://myaccount.google.com/signinoptions/twosv",
   openrouter: "https://openrouter.ai/settings/keys",
   gemini: "https://aistudio.google.com/apikey",
   pinecone: "https://app.pinecone.io/",
@@ -136,18 +175,24 @@ export function open({ again = false } = {}) {
       webPreferences: { preload: path.join(import.meta.dirname, "setup-preload.cjs"), contextIsolation: true, sandbox: true },
     });
     let saved = false;
+    let mailOff = false; // Gmail hataya: khidki band hote hi Sara purana password bhool jaaye
     const mine = (e) => e.sender === win.webContents;
     const handlers = {
       "setup:state": async (e) => {
         if (!mine(e)) return null;
         const k = load();
         const [mongo, node] = await Promise.all([opts.bundledDb || mongoUp(), opts.bundledNode ? "included" : nodeUp()]);
-        return { again, mongo, node, bundledDb: opts.bundledDb, bundledNode: opts.bundledNode, hasGemini: Boolean(k.gemini), hasPinecone: Boolean(k.pinecone), hasOpenRouter: Boolean(k.openrouter) };
+        return { again, mongo, node, bundledDb: opts.bundledDb, bundledNode: opts.bundledNode, hasGemini: Boolean(k.gemini), hasPinecone: Boolean(k.pinecone), hasOpenRouter: Boolean(k.openrouter), mailUser: k.mailPass ? k.mailUser : "" };
       },
       "setup:mongo": async (e) => (mine(e) ? mongoUp() : false),
       "setup:node": async (e) => (mine(e) ? nodeUp() : ""),
       "setup:link": (e, which) => {
         if (mine(e) && LINKS[which]) shell.openExternal(LINKS[which]);
+      },
+      "setup:mail-off": (e) => {
+        if (!mine(e)) return false;
+        save({ ...load(), mailUser: "", mailPass: "" });
+        return (mailOff = true);
       },
       "setup:save": async (e, form) => {
         if (!mine(e)) return { error: "Not allowed." };
@@ -155,9 +200,16 @@ export function open({ again = false } = {}) {
         const gemini = String(form?.gemini ?? "").trim() || old.gemini;
         const pinecone = String(form?.pinecone ?? "").trim() || old.pinecone;
         const openrouter = String(form?.openrouter ?? "").trim() || old.openrouter;
+        const mailUser = String(form?.mailUser ?? "").trim().toLowerCase() || old.mailUser;
+        const typed = String(form?.mailPass ?? "").replace(/\s+/g, ""); // Google ise 4-4 akshar mein jagah dekar dikhata hai
+        const mailPass = typed || (mailUser === old.mailUser ? old.mailPass : "");
         if (!/^[\w.-]{30,}$/.test(gemini)) return { field: "gemini", error: "Paste your Gemini API key. It is a long code that often starts with AIza." };
         if (pinecone && !/^[\w-]{20,}$/.test(pinecone)) return { field: "pinecone", error: "That doesn't look like a Pinecone key. It usually starts with pcsk_." };
         if (openrouter && !/^sk-or-[\w-]{20,}$/.test(openrouter)) return { field: "openrouter", error: "That doesn't look like an OpenRouter key. It starts with sk-or-." };
+        if ((mailUser || mailPass) && !/^[a-z0-9._%+-]+@([a-z0-9-]+\.)+[a-z]{2,}$/.test(mailUser)) return { field: "mailUser", error: "Enter your full Gmail address, like name@gmail.com." };
+        if (mailUser && !mailPass) return { field: "mailPass", error: "Paste the app password for this Gmail address." };
+        if (typed && !/^[a-z]{16}$/i.test(typed)) return { field: "mailPass", error: "An app password has 16 letters. Your normal Google password doesn't work here." };
+        if (typed && !safeStorage.isEncryptionAvailable()) return { field: "mailPass", error: "Windows can't encrypt the password on this PC right now, so Sara won't save it. Restart your PC and try again." };
         if (gemini !== old.gemini) {
           const bad = await checkGemini(gemini);
           if (bad) return { field: "gemini", error: bad };
@@ -170,8 +222,12 @@ export function open({ again = false } = {}) {
           const bad = await checkOpenRouter(openrouter);
           if (bad) return { field: "openrouter", error: bad };
         }
-        if (!opts.bundledDb && !(await mongoUp())) return { field: "mongo", error: "MongoDB isn't running yet. Install it (see step 3), then press Check again." };
-        save({ gemini, pinecone, openrouter });
+        if (mailUser && (mailUser !== old.mailUser || mailPass !== old.mailPass)) {
+          const bad = await checkGmail(mailUser, mailPass);
+          if (bad) return bad;
+        }
+        if (!opts.bundledDb && !(await mongoUp())) return { field: "mongo", error: "MongoDB isn't running yet. Install it (see the MongoDB step), then press Check again." };
+        save({ gemini, pinecone, openrouter, mailUser, mailPass });
         saved = true;
         setTimeout(() => win.close(), 600);
         return { ok: true };
@@ -185,7 +241,7 @@ export function open({ again = false } = {}) {
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     win.on("closed", () => {
       for (const name of Object.keys(handlers)) ipcMain.removeHandler(name);
-      done(saved);
+      done(saved || (again && mailOff));
     });
     win.loadFile(path.join(import.meta.dirname, "setup.html"));
   });

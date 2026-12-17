@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, Brain, Check, GraduationCap, Monitor, Smartphone, Moon, MousePointer2, Palette, Play, Sun, Trash2, User, Video, Volume2, X } from "lucide-react";
-import { cancelReminder, clearAll, forgetAll, forgetMemory, getMemories, getReminders, getSkills, saveSettings, skillAct, skillPic } from "./api.js";
+import { Bell, Brain, Check, Download, GraduationCap, Mail as MailIcon, Monitor, Smartphone, Moon, MousePointer2, Palette, Play, Sun, Trash2, User, Video, Volume2, X } from "lucide-react";
+import { cancelReminder, clearAll, forgetAll, forgetMemory, getMail, getMemories, getReminders, getSkills, saveSettings, skillAct, skillPic } from "./api.js";
 import Dropdown from "./Dropdown.jsx";
 import { addFaceFromPhotos, forgetFace, knownFaces, needsPhoto, upgradeFaces } from "./faces.js";
 import { getTheme, setTheme } from "./theme.js";
@@ -24,10 +24,12 @@ const PAGES = [
   { id: "voice", label: "Voice", icon: Volume2, page: Voice },
   { id: "camera", label: "Camera", icon: Video, page: Camera },
   { id: "pc", label: "PC control", icon: MousePointer2, page: Pc },
+  { id: "mail", label: "Mail", icon: MailIcon, page: Mail },
   { id: "skills", label: "Skills", icon: GraduationCap, page: Skills },
   ...(window.desktop?.phone ? [{ id: "phone", label: "Phone", icon: Smartphone, page: Phone }] : []),
   { id: "memory", label: "Memory", icon: Brain, page: Memory },
   { id: "reminders", label: "Reminders", icon: Bell, page: Reminders },
+  ...(window.desktop?.update ? [{ id: "updates", label: "Updates", icon: Download, page: Updates }] : []),
 ];
 
 /** Har badlaav usi waqt save hota hai. */
@@ -519,6 +521,76 @@ function Pc({ mind, set, onClose }) {
         </div>
       )}
       <p className="hint">Press Esc any time to stop what she is doing. Passwords and payments are always yours to do.</p>
+    </>
+  );
+}
+
+/** Gmail (ai/mail.py). Address aur app password sirf setup khidki mein daale jaate hain, is page par nahi. */
+function Mail({ onError }) {
+  const [s, setS] = useState(null);
+  useEffect(() => {
+    const load = () => getMail().then(setS, (err) => onError(err.message));
+    load();
+    const t = setInterval(load, 5000); // password badalne ke baad naya haal
+    return () => clearInterval(t);
+  }, [onError]);
+  if (!s) return <p className="hint">Loading</p>;
+  const checked = s.checked ? `Checked at ${new Date(s.checked * 1000).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : "Connecting…";
+  return (
+    <>
+      <div className="line">
+        <span>
+          {s.on ? s.address : "Gmail is not connected"}
+          <small className="hint" role="status">
+            {s.on ? s.problem || checked : "You need your Gmail address and a Google app password"}
+          </small>
+        </span>
+        {window.desktop?.keys && (
+          <button type="button" className="mic" onClick={() => window.desktop.keys()}>
+            {s.on ? "Change" : "Connect Gmail"}
+          </button>
+        )}
+      </div>
+      <p className="hint">Sara checks for new mail every 30 seconds and tells you about personal mail. She stays quiet about promotions, social, forums and updates, but can find them when you ask.</p>
+      <p className="hint">She replies only when you tell her to. You see the whole reply first, and it goes out only after you press Allow.</p>
+    </>
+  );
+}
+
+/** Naya version (electron/update.js): dekho, download hote dekho, aur lagao. */
+function Updates({ onError }) {
+  const [s, setS] = useState(null);
+  const ask = (what) => window.desktop.update(what).then(setS, () => onError("Couldn't check for updates. Try again."));
+  useEffect(() => {
+    ask();
+    const t = setInterval(ask, 1500);
+    return () => clearInterval(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!s) return <p className="hint">Loading</p>;
+  const busy = s.state === "checking" || s.state === "downloading";
+  const says = {
+    checking: "Checking for a new version…",
+    downloading: `Downloading Sara ${s.next}: ${s.percent}%`,
+    ready: `Sara ${s.next} is ready to install`,
+    latest: "You have the latest version",
+    failed: "Couldn't get the update. Check your internet and try again.",
+  };
+  return (
+    <>
+      <div className="line">
+        <span>
+          Sara {s.version}
+          <small className="hint" role="status">
+            {s.on ? says[s.state] || "Sara looks for new versions by herself" : "Updates work in the installed app only"}
+          </small>
+        </span>
+        {s.on && (
+          <button type="button" className="mic" disabled={busy} onClick={() => ask(s.state === "ready" ? "install" : "check")}>
+            {s.state === "ready" ? "Restart to update" : "Check for updates"}
+          </button>
+        )}
+      </div>
+      <p className="hint">New versions download quietly. If you don&apos;t restart, the update installs the next time you quit Sara. Your chats, memories and keys stay as they are.</p>
     </>
   );
 }
