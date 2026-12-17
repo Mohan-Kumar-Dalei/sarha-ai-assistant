@@ -97,7 +97,7 @@ export default function Hero() {
               See setup steps <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" />
             </Button>
           </div>
-          <p className="mt-3 text-sm text-muted">Version 1.0.2 · Windows 10/11 (64-bit) · 240 MB · Free</p>
+          <p className="mt-3 text-sm text-muted">Version 1.0.3 · Windows 10/11 (64-bit) · 240 MB · Free</p>
           <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2.5 text-[15px] text-muted">
             {["Your chats stay on your PC", "Uses your own free keys", "Name her anything", "Phone app included"].map((t) => (
               <li key={t} className="flex items-center gap-2">

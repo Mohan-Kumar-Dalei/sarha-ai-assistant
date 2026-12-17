@@ -43,8 +43,8 @@ import org.json.JSONObject;
  */
 public class MainActivity extends Activity {
     private static final int MIC = 7;
-    private static final String UA = "SarhaPhone/1.0 (Android; Mobile)"; // ngrok ka browser-warning page na aaye
 
+    private Updater updater;
     private WebView web;
     private PermissionRequest waiting;
     private String home = "";
@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(Color.parseColor("#03111a"));
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
+        updater = new Updater(this, prefs());
         takePairFile();
         if (prefs().getString("url", "").isEmpty() || prefs().getString("key", "").isEmpty()) showPairing("");
         else openSarha();
@@ -102,7 +103,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setUserAgentString(UA);
+        s.setUserAgentString("SarhaPhone/" + updater.version() + " (Android; Mobile)"); // ngrok ka browser-warning page na aaye; CallApp version dekhta hai
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setSupportMultipleWindows(false);
@@ -113,6 +114,10 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
                 if (ours(u)) return false;
+                if ("sara-app".equals(u.getScheme())) { // call screen ka "App update" button
+                    if ("update".equals(u.getHost())) updater.check(true);
+                    return true;
+                }
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, u)); // bahar ke link phone ke browser mein
                 } catch (Exception ignored) {
@@ -218,10 +223,16 @@ public class MainActivity extends Activity {
         return b;
     }
 
+    private void addUpdate(LinearLayout box) {
+        box.addView(button("Check for app update", v -> updater.check(true)));
+        box.addView(note("App version " + updater.version()));
+    }
+
     private void showOffline() {
         LinearLayout box = page();
         box.addView(note("Can't reach Sara right now.\nMake sure Sara is open on your PC, Phone access is on, and you have internet."));
         box.addView(button("Try again", v -> openSarha()));
+        addUpdate(box);
         setContentView(box);
     }
 
@@ -254,6 +265,7 @@ public class MainActivity extends Activity {
             takePairFile();
             if (!prefs().getString("key", "").isEmpty()) openSarha();
         }));
+        addUpdate(box);
         setContentView(box);
     }
 
@@ -261,6 +273,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+        updater.onResume();
     }
 
     @Override

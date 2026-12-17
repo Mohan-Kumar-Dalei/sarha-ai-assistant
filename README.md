@@ -33,7 +33,7 @@ node scripts/bundle-extras.mjs <mongodb-windows-x86_64-*.zip> <node-v*-win-x64.z
 npm run dist
 ```
 
-The installer is written to `release/Sara-Setup.exe`. For development, run `npm run app`; it uses a MongoDB on `127.0.0.1:27017` and your key in `ai/.env`.
+The installer is written to `release/Sara-Setup.exe`. `phone/build.ps1` builds the Android app; raise `versionCode` and `versionName` in `phone/AndroidManifest.xml` first. Every release needs `Sara-Setup.exe`, `Sara-Setup.exe.blockmap`, `latest.yml`, `Sara-Phone.apk` and `Sara-Phone.txt`: the PC and phone apps find their updates from these files. For development, run `npm run app`; it uses a MongoDB on `127.0.0.1:27017` and your key in `ai/.env`.
 
 ## Landing page
 

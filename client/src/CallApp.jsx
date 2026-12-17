@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Phone, PhoneOff, SwitchCamera, Video, VideoOff } from "lucide-react";
+import { Download, Phone, PhoneOff, SwitchCamera, Video, VideoOff } from "lucide-react";
 import { getState } from "./api.js";
 import Core from "./Core.jsx";
 import Jobs, { nextJobs } from "./Jobs.jsx";
@@ -146,6 +146,10 @@ function usePhoneMic(audio) {
 
 const WHERE = "sarha-answer-on";
 
+// Phone app 1.3 se khud update hoti hai (phone/.../Updater.java); purani app mein ye button kuch nahi karta.
+const [, major, minor] = navigator.userAgent.match(/SarhaPhone\/(\d+)\.(\d+)/) || [];
+const canUpdate = Number(major) > 1 || (Number(major) === 1 && Number(minor) >= 3);
+
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 /** Phone ki call screen: wahi Sara (wahi yaad, wahi chat, wahi kaam) jo PC par hai. */
@@ -245,6 +249,11 @@ export default function CallApp() {
         <span className={online ? "dot" : "dot off"} aria-hidden="true" />
         <span>{online ? "Connected to your PC" : "Offline"}</span>
         <span className="mood">{mood.label}</span>
+        {canUpdate && !calling && (
+          <a className="update" href="sara-app://update" aria-label="Check for app update">
+            <Download size={18} />
+          </a>
+        )}
       </header>
 
       <section className="who" aria-label={mind.aiName || "Sara"}>

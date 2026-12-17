@@ -1,5 +1,5 @@
 /**
- * Phone se Sara: ek alag darwaza (127.0.0.1:47323) jo sirf sahi chaabi wale phone ko andar aane deta hai,
+ * Phone se Sara: ek alag darwaza (127.0.0.1:47325) jo sirf sahi chaabi wale phone ko andar aane deta hai,
  * aur ngrok us darwaze ko HTTPS par bahar tak le jaata hai. Andar Sara ka wahi page aur call chalta hai.
  *
  * Suraksha:
@@ -14,7 +14,7 @@ import http from "node:http";
 import net from "node:net";
 import path from "node:path";
 
-const GATE = 47323;
+const GATE = Number(process.env.SARHA_PHONE_PORT) || 47325; // 47323 installed Sara ke database ka hai
 const COOKIE = "sarha_key";
 const NEVER = [/^\/api\/tool\b/]; // sirf andar ke liye
 
@@ -155,18 +155,25 @@ function onUpgrade(req, socket, head) {
 
 function startGate() {
   if (gate) return;
-  gate = http.createServer(onRequest);
-  gate.on("upgrade", onUpgrade);
-  gate.on("error", (err) => {
+  const mine = http.createServer(onRequest);
+  gate = mine;
+  mine.on("upgrade", onUpgrade);
+  mine.on("error", (err) => {
     problem = `Phone door could not open (${err.code}).`;
-    gate = null;
+    opts.log?.(`phone: door failed ${err.code}`);
+    if (gate === mine) gate = null;
   });
-  gate.listen(GATE, "127.0.0.1");
+  // ngrok tabhi jab darwaza sach mein hamara ho; warna wo us port par baithe kisi aur program ko bahar khol deta.
+  mine.listen(GATE, "127.0.0.1", () => {
+    if (gate !== mine) return;
+    problem = "";
+    startTunnel();
+  });
 }
 
 /** ngrok: aapke ngrok khaate se HTTPS link. */
 function startTunnel() {
-  if (tunnel) return;
+  if (tunnel || !gate) return;
   const exe = process.env.SARHA_NGROK || "ngrok";
   const fixed = load().domain;
   tunnel = spawn(exe, ["http", String(GATE), "--log=stdout", "--log-format=json", ...(fixed ? [`--url=https://${fixed}`] : [])], { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
@@ -201,7 +208,6 @@ export function start(o) {
   opts = o;
   key();
   startGate();
-  startTunnel();
 }
 
 export function stop() {
