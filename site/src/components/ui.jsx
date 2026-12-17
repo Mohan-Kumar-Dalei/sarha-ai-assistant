@@ -1,15 +1,16 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** Scroll karke saamne aate hi dheere se dikhe. */
 export function Reveal({ as: Tag = "div", delay = 0, className = "", children, ...rest }) {
   const ref = useRef(null);
+  const [seen, setSeen] = useState(false); // state mein: warna className badalte hi React "in" mita deta hai aur hissa gaayab
   useEffect(() => {
     const el = ref.current;
-    if (!el || !("IntersectionObserver" in window)) return el?.classList.add("in");
+    if (!el || !("IntersectionObserver" in window)) return setSeen(true);
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) {
-          el.classList.add("in");
+          setSeen(true);
           io.disconnect();
         }
       },
@@ -19,7 +20,7 @@ export function Reveal({ as: Tag = "div", delay = 0, className = "", children, .
     return () => io.disconnect();
   }, []);
   return (
-    <Tag ref={ref} className={`reveal ${className}`} style={{ transitionDelay: `${delay}ms` }} {...rest}>
+    <Tag ref={ref} className={`reveal ${seen ? "in" : ""} ${className}`} style={{ transitionDelay: `${delay}ms` }} {...rest}>
       {children}
     </Tag>
   );

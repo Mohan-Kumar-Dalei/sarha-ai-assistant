@@ -16,7 +16,7 @@ const STEPS = [
   ["Get your Pinecone key", <>Sign up at <Ext href={PINECONE}>Pinecone</Ext> (free Starter plan), open <b>API Keys</b> and copy the key. Sara creates her memory index by herself.</>],
   ["Get your OpenRouter key (optional)", <>Sign in at <Ext href={OPENROUTER}>OpenRouter</Ext> with Google or GitHub, open <b>Settings → Keys</b>, press <b>Create Key</b>, give it any name and copy the key (it starts with <b>sk-or-</b>). No payment needed: Sara only uses the free models, as a backup when Gemini is busy.</>],
   ["Download and install Sara", <>Download <b>Sara-Setup.exe</b> and run it. It installs everything Sara needs in one go: database, Python, Node.js and all models. Windows may say <b>"Windows protected your PC"</b> because Sara is new and not code-signed yet. Click <b>More info</b>, then <b>Run anyway</b>, and finish the installer.</>],
-  ["First start: paste your keys", <>Sara opens a welcome screen. Paste your <b>Gemini</b> key (and <b>Pinecone</b> and <b>OpenRouter</b>, if you have them) and press <b>Start Sara</b>. To change keys later: tray icon → <b>API keys…</b></>],
+  ["First start: paste your keys", <>Sara opens a welcome screen. Paste your <b>Gemini</b> key (and <b>Pinecone</b> and <b>OpenRouter</b>, if you have them) and press <b>Start Sara</b>. To change keys later: tray icon → <b>API keys and Gmail…</b></>],
   ["Allow mic and camera, and say hi", <>Allow the microphone (and the camera, if you like), then say <b>"Hi Sara"</b>. To teach her your face, turn the camera on and say <b>"Sara, mera chehra yaad rakho"</b> ("remember my face"). Want a different name for her? Change it in <b>Settings → You → Her name</b>, and she answers to that name from then on.</>],
 ];
 
