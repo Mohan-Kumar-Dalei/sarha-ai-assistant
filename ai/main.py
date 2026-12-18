@@ -39,6 +39,7 @@ from persona import (
     when,
 )
 import screen
+import rounds
 import skills
 from tools import REFUSED, SLOW, TOOLS, _skill_tool, clean_name, node, run_tool, wont
 
@@ -471,7 +472,7 @@ class SkillIn(BaseModel):
 
 @app.get("/skills")
 async def skills_list():
-    return {"skills": skills.all_skills(), "learning": skills.current is not None, "name": (skills.current or {}).get("name", "")}
+    return {"skills": [{**s, "progress": rounds.progress(s)} for s in skills.all_skills()], "learning": skills.current is not None, "name": (skills.current or {}).get("name", "")}
 
 
 @app.post("/skills")

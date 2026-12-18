@@ -4,6 +4,7 @@ Seekhna: Vicky "ye kaam seekho" kehta hai -> electron/learn.js uske click, likhn
 aur yahan uski boli hui baatein (samjhana) judti hain. "Ho gaya" -> Gemini sab dekh kar ek "skill" banata hai: kaam ka naam,
 kab karna hai, kadam, aur kaun si cheezein har baar badalti hain (jaise party ka naam, rakam).
 Karna: do_skill -> skill ke kadam use_computer wale kaam (screen.py) ko diye jaate hain; bhejna/mitana wahi "Allow" se.
+Dohrana: jo kaam har link/row par wahi-wahi hota hai (sheet ke links), wo rounds.py ek-ek karke karta hai; Save se pehle hamesha card.
 Sudhaarna: galti batao (fix_skill) ya wo hissa dobara dikhao (start_learning improves=...).
 
 Sab kuch sirf isi PC par: .data/skills/<id>/skill.json aur kuch tasveerein. Password kabhi rakha hi nahi jaata.
@@ -30,6 +31,9 @@ log = logging.getLogger("uvicorn.error")
 DATA = Path(os.getenv("SARHA_DATA") or Path(__file__).resolve().parents[1] / ".data")
 HOME = DATA / "skills"
 MAX_PICS = 24
+PARTS = ("setup", "each", "end")
+# Is kadam par kuch pakka save/jama hota hai: model nishaan lagana bhool jaaye to bhi
+SAVES = re.compile(r"\b(save|submit|publish|deploy)\b|\b(click|press)\b[^.]{0,20}\b(update|apply|confirm)\b", re.I)
 
 # Abhi chal rahi seekh: naam, kab shuru hui, Vicky ne kya-kya bola, aur kis purani skill ko sudhaarna hai
 current: dict | None = None
@@ -119,14 +123,20 @@ def edit(skill_id: str, changes: dict) -> dict | None:
     if "when" in changes:
         s["when"] = str(changes["when"] or "")[:300]
     if isinstance(changes.get("steps"), list):
-        old = s.get("steps", [])
+        left = list(s.get("steps", []))
         steps = []
-        for i, text in enumerate(changes["steps"][:60]):
+        for text in changes["steps"][:60]:
             text = str(text or "").strip()[:400]
-            if text:
-                keep = old[i] if i < len(old) else {}
-                steps.append({**keep, "do": text} if keep.get("do") != text else keep)
-        s["steps"] = steps
+            if not text:
+                continue
+            # Line badhi ya hati ho to bhi tasveer, hissa aur "save" ka nishaan sahi kadam ke saath rahe
+            same = max(left, key=lambda x: difflib.SequenceMatcher(None, x["do"], text).ratio(), default=None)
+            if same and difflib.SequenceMatcher(None, same["do"], text).ratio() >= 0.6:
+                left.remove(same)
+            else:
+                same = {"picture": "", "careful": False, "part": steps[-1].get("part", "") if steps else (left[0].get("part", "") if left else "")}
+            steps.append({**same, "do": text, "save": bool(same.get("save") or SAVES.search(text))})
+        s["steps"] = _in_order(steps, bool(s.get("repeat")))
         s["version"] = s.get("version", 1) + 1
     return save(s)
 
@@ -143,7 +153,9 @@ SKILL_SCHEMA = S(
         "summary": S(type=T.STRING),
         "app": S(type=T.STRING),
         "inputs": S(type=T.ARRAY, items=S(type=T.OBJECT, properties={"name": S(type=T.STRING), "ask": S(type=T.STRING), "example": S(type=T.STRING)}, required=["name", "ask"])),
-        "steps": S(type=T.ARRAY, items=S(type=T.OBJECT, properties={"do": S(type=T.STRING), "picture": S(type=T.STRING), "careful": S(type=T.BOOLEAN)}, required=["do"])),
+        "steps": S(type=T.ARRAY, items=S(type=T.OBJECT, properties={"do": S(type=T.STRING), "picture": S(type=T.STRING), "careful": S(type=T.BOOLEAN), "save": S(type=T.BOOLEAN), "part": S(type=T.STRING, enum=list(PARTS))}, required=["do", "save", "part"])),
+        "repeat": S(type=T.OBJECT, properties={k: S(type=T.STRING) for k in ("item", "where", "start", "marked", "stop")}, required=["item", "where", "start", "marked", "stop"]),
+        "rules": S(type=T.ARRAY, items=S(type=T.STRING)),
         "done_when": S(type=T.STRING),
         "tips": S(type=T.ARRAY, items=S(type=T.STRING)),
         "unclear": S(type=T.ARRAY, items=S(type=T.STRING)),
@@ -154,7 +166,8 @@ SKILL_SCHEMA = S(
 LEARN = """\
 {name} just showed you, Sara, how they do one of their office tasks on their Windows PC, so that next time you can do it yourself, the same way.
 They called it: "{taught}".
-Below is exactly what they did, in order (seconds from the start), and what they said while doing it. Pictures of their screen are attached; \
+Below is exactly what they did, in order (seconds from the start), and what they said or wrote to you while doing it. Their explanations are the most important part: \
+they tell you WHY, what to look at, and what to do in other cases. Pictures of their screen are attached; \
 each is taken at a click, and the click spot is given as (x, y) on a 0-1000 grid of that picture.
 
 {timeline}
@@ -164,18 +177,26 @@ Turn this into a skill you can follow later:
 - when: when to use it: what they might say to ask for it, in English (and the Hinglish words they used).
 - summary: one or two lines: what the task achieves.
 - app: the main program or website.
-- If they did the same few steps again and again for several items (rows, articles, files), write those steps once and add a step like \
-"Repeat steps 4-7 for each row that ..., until ...". Keep real work steps: copying a value (and from where), pasting it (and where), which row or cell, which button.
+- repeat: fill it if this work is done one by one for many items (the links or rows of a sheet, articles, files), even if they showed only ONE item. \
+item: what one item is ("one link"); where: the tab or file and the column that has them, by its title; start: how to pick the next one; \
+marked: how a finished one is marked, if they mark it, otherwise empty; stop: how you know there are none left. Leave every field empty if the task is done just once.
+- part, for every step: "setup" for what is done once before the first item (opening the sheet and pages), "each" for what is done for every item, from opening that item to marking it finished, \
+"end" for what is done once after the last one. Write the "each" steps only once, in general words ("the next link", never this one link). If there is no repeat, every step is "each".
+- Keep real work steps: copying a value (and from where), pasting it (and where), which row or cell, which button, and every change of tab or window: name the tab by its title.
+- rules: how they decide. Everything they explained of the kind "if you see this, do that", what is right and what is wrong, what to write in which case, when to leave an item. \
+One rule per line, in English, complete and exact; the words or values to write stay exactly as they said them. Never make up a rule.
 - inputs: the things that will be DIFFERENT each time (a customer's name, an amount, a date, a file, the person to send to). \
 Values typed by them that are clearly one-time details are inputs; menu names, fixed folders and fixed settings are not. \
 name: short (e.g. "Party name"); ask: the question to ask them for it; example: the value they used this time.
 - steps: every real step in order, so that someone who has never seen this PC could do it: \
 which window or app, which button/menu/field by its exact name, what to type (write {{Input name}} where an input goes), which key. \
 Merge tiny steps (several scrolls, a click into a field and then typing) into one clear step. Drop mistakes they undid and steps that did nothing. \
-picture: the picture file (like "07.jpg") taken at that step's click, for every step that has one (it guides you later). careful: true if this step sends, submits, saves over, deletes, pays or cannot be undone.
+picture: the picture file (like "07.jpg") taken at that step's click, for every step that has one (it guides you later). careful: true if this step sends, submits, saves over, deletes, pays or cannot be undone. \
+save: true for the step that presses Save, Submit, Update, Publish or anything else that makes the work final; {name} is shown the work and asked before that step, every time. \
+Make that press a step of its own. Showing them the work before saving happens by itself: never write it as a step or a rule.
 - done_when: how the screen looks when the task is finished.
 - tips: the useful things they said (why, what to watch out for), in short English.
-- unclear: questions, only if something important is really unclear (for example a step was skipped or a value's meaning is unknown). Otherwise empty.
+- unclear: questions, only if something important is really unclear (for example a step was skipped, a value's meaning is unknown, or they chose something and you do not know how to choose for the next item). Otherwise empty.
 Write only what they did; do not invent steps. Text marked (secret) was a password or code: never store it; that step says "{name} types the password themselves"."""
 
 IMPROVE = """
@@ -183,6 +204,8 @@ You already knew this task; this is what you knew before (as JSON):
 {old}
 They showed it again now ({why}). Update the skill: keep what is still right, change what they did differently, add what was missing. \
 Their new way wins where the two differ."""
+
+KNOWN = ("title", "when", "summary", "app", "inputs", "steps", "repeat", "rules", "done_when", "tips")
 
 FIX = """\
 This is how you, Sara, do one of {name}'s office tasks (as JSON):
@@ -210,6 +233,8 @@ def _timeline(events: list[dict], said: list[tuple]) -> tuple[str, list[str]]:
         elif e["t"] == "key":
             copied = f' (copied: {json.dumps(e["copied"], ensure_ascii=False)})' if e.get("copied") else ""
             lines.append((e["at"], f"pressed {e['key']}{where}{copied}"))
+        elif e["t"] == "note":
+            lines.append((e["at"], f'{{name}} explained this step to you in writing: {json.dumps(e.get("text", ""), ensure_ascii=False)}'))
         elif e["t"] == "scroll":
             lines.append((e["at"], f"scrolled {e['dir']} {e.get('times', 1)}x"))
     for at, text in said:
@@ -239,20 +264,33 @@ async def _ask(client, parts: list, schema=SKILL_SCHEMA) -> dict:
     raise problem or RuntimeError("no model")
 
 
+def _in_order(steps: list[dict], repeats: bool) -> list[dict]:
+    """Pehle taiyaari, phir har item ke kadam, phir aakhri; dohrana na ho to sab ek hi hissa."""
+    if not repeats:
+        return [{**s, "part": ""} for s in steps]
+    steps = [{**s, "part": s.get("part") if s.get("part") in PARTS else "each"} for s in steps]
+    return sorted(steps, key=lambda s: PARTS.index(s["part"]))
+
+
 def _clean(got: dict, frames: set[str]) -> dict:
     steps = []
+    again = {k: str((got.get("repeat") or {}).get(k) or "").strip()[:300] for k in ("item", "where", "start", "marked", "stop")}
+    if not again["item"] or again["item"].lower() in ("none", "n/a") or not any(s.get("part") == "each" for s in got.get("steps") or []):
+        again = None
     for st in got.get("steps") or []:
         do = str(st.get("do") or "").strip()[:400]
         if do:
             pic = str(st.get("picture") or "").strip()
-            steps.append({"do": do, "picture": pic if pic in frames else "", "careful": bool(st.get("careful"))})
+            steps.append({"do": do, "picture": pic if pic in frames else "", "careful": bool(st.get("careful")), "save": bool(st.get("save") or (st.get("careful") and SAVES.search(do))), "part": st.get("part")})
     return {
         "title": str(got.get("title") or "").strip()[:80] or "Office task",
         "when": str(got.get("when") or "").strip()[:300],
         "summary": str(got.get("summary") or "").strip()[:400],
         "app": str(got.get("app") or "").strip()[:80],
         "inputs": [{"name": str(i.get("name") or "")[:40], "ask": str(i.get("ask") or "")[:160], "example": str(i.get("example") or "")[:120]} for i in (got.get("inputs") or [])[:12] if i.get("name")],
-        "steps": steps[:60],
+        "steps": _in_order(steps[:60], bool(again)),
+        "repeat": again,
+        "rules": [str(t).strip()[:300] for t in (got.get("rules") or [])[:24] if str(t).strip()],
         "done_when": str(got.get("done_when") or "").strip()[:300],
         "tips": [str(t)[:200] for t in (got.get("tips") or [])[:12]],
         "unclear": [str(t)[:200] for t in (got.get("unclear") or [])[:5]],
@@ -273,7 +311,7 @@ async def build(client, lesson: dict, said: list[tuple], name: str, old: dict | 
             parts += [types.Part(text=f"Picture {f}:"), types.Part(inline_data=types.Blob(data=p.read_bytes(), mime_type="image/jpeg"))]
     prompt = LEARN.format(name=name, taught=lesson.get("name") or "", timeline=timeline or "(nothing was recorded)")
     if old:
-        brief = {k: old.get(k) for k in ("title", "when", "summary", "app", "inputs", "steps", "done_when", "tips")}
+        brief = {k: old.get(k) for k in KNOWN}
         prompt += IMPROVE.format(old=json.dumps(brief, ensure_ascii=False), why=old.get("_why") or "to teach you better")
     got = _clean(await _ask(client, [*parts, types.Part(text=prompt)]), set(chosen))
 
@@ -305,7 +343,7 @@ async def build(client, lesson: dict, said: list[tuple], name: str, old: dict | 
 
 
 async def correct(client, skill: dict, correction: str, name: str) -> dict:
-    brief = {k: skill.get(k) for k in ("title", "when", "summary", "app", "inputs", "steps", "done_when", "tips")}
+    brief = {k: skill.get(k) for k in KNOWN}
     got = _clean(await _ask(client, [types.Part(text=FIX.format(name=name, old=json.dumps(brief, ensure_ascii=False), correction=correction[:800]))]), {s.get("picture") for s in skill.get("steps", []) if s.get("picture")})
     return save({**skill, **got, "unclear": [], "version": skill.get("version", 1) + 1})
 
@@ -318,8 +356,21 @@ def missing(skill: dict, details: str) -> list[dict]:
     return skill.get("inputs", []) if not str(details or "").strip() else []
 
 
-def task(skill: dict, details: str, name: str) -> str:
-    steps = "\n".join(f"{i}. {s['do']}{' (careful: check it before doing)' if s.get('careful') else ''}" for i, s in enumerate(skill.get("steps", []), 1))
+def _part(skill: dict, part: str) -> list[dict]:
+    return [s for s in skill.get("steps", []) if not part or s.get("part") == part]
+
+
+ONLY = {
+    "setup": "Now do ONLY the preparation, once. The items themselves come later: do not start on any of them.",
+    "each": "The preparation is done. Now do ONE item only, from opening it to marking it finished; then it is complete. Never start on a second one.",
+    "end": "All the items are finished. Now do ONLY these closing steps, once.",
+}
+
+
+def task(skill: dict, details: str, name: str, part: str = "") -> str:
+    """part: dohrane wale kaam (rounds.py) ka ek hissa; khaali: poora kaam."""
+    steps = "\n".join(f"{i}. {s['do']}{' (careful: check it before doing)' if s.get('careful') else ''}" for i, s in enumerate(_part(skill, part), 1))
+    rules = "\n".join(f"- {r}" for r in skill.get("rules") or [])
     tips = "\n".join(f"- {t}" for t in skill.get("tips", []))
     inputs = ", ".join(f"{{{i['name']}}}" for i in skill.get("inputs", []))
     return (
@@ -327,20 +378,22 @@ def task(skill: dict, details: str, name: str) -> str:
         f"Main app: {skill.get('app') or 'as in the steps'}.\n"
         f"{name}'s steps, in order (the screen may look a little different now: find the same things by their names; if a window is already open, use it):\n{steps}\n"
         + (f"Values for this time (use them wherever a step has {inputs}): {details}\n" if inputs else (f"Extra details for this time: {details}\n" if details else ""))
+        + (f"How {name} decides (follow these exactly; if none of them fits what you see, say stuck and what you see, never guess):\n{rules}\n" if rules else "")
         + (f"Tips from {name}:\n{tips}\n" if tips else "")
-        + f"It is finished when: {skill.get('done_when') or 'all steps are done'}.\n"
-        f"If a step cannot be done the way {name} showed (something is missing or very different), say stuck and say exactly at which step and what you see."
+        + (f"{ONLY[part]}\n" if part else f"It is finished when: {skill.get('done_when') or 'all steps are done'}.\n")
+        + f"If a step cannot be done the way {name} showed (something is missing or very different), say stuck and say exactly at which step and what you see."
     )
 
 
-def guide(skill: dict) -> dict:
+def guide(skill: dict, part: str = "") -> dict:
     """screen.py ke liye: kadam, aur har kadam par Vicky ki screen ki tasveer (jahan ho)."""
     folder = HOME / skill["id"]
     pics = []
-    for st in skill.get("steps", []):
+    steps = _part(skill, part)
+    for st in steps:
         f = folder / st["picture"] if st.get("picture") else None
         pics.append(f.read_bytes() if f and f.exists() else None)
-    return {"steps": [st["do"] for st in skill.get("steps", [])], "pics": pics}
+    return {"steps": [st["do"] for st in steps], "pics": pics, "saves": [bool(st.get("save")) for st in steps]}
 
 
 def done_once(skill_id: str) -> None:
@@ -352,7 +405,7 @@ def done_once(skill_id: str) -> None:
 
 def brief(s: dict) -> dict:
     """Gemini ko list mein dikhane ke liye."""
-    return {"id": s["id"], "title": s.get("title"), "when": s.get("when"), "needs": [i["name"] for i in s.get("inputs", [])], "steps": len(s.get("steps", []))}
+    return {"id": s["id"], "title": s.get("title"), "when": s.get("when"), "needs": [i["name"] for i in s.get("inputs", [])], "steps": len(s.get("steps", [])), **({"repeats_for": s["repeat"]["item"]} if s.get("repeat") else {})}
 
 
 def known_line() -> str:

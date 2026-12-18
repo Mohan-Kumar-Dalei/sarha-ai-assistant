@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
-import { BrowserWindow, clipboard, desktopCapturer, screen } from "electron";
+import { BrowserWindow, clipboard, desktopCapturer, ipcMain, screen } from "electron";
 
 const MAX_EVENTS = 400;
 const MAX_FRAMES = 160;
@@ -21,6 +21,50 @@ export function setup({ py, data, send }) {
   python = py;
   dataDir = data;
   tell = send;
+  ipcMain.on("teach:note", (event, text) => fromBox(event) && note(text));
+  // Done/Cancel: app wahi karti hai jo uske apne button se hota hai (samajhna, batana)
+  ipcMain.on("teach:end", (event, act) => fromBox(event) && ["stop", "cancel"].includes(act) && tell({ endLesson: act }));
+}
+
+/**
+ * Chhota box jo kaam ke upar rehta hai: Vicky har step likh kar samjha sakta hai (bolna call mein chalta hai), aur Done/Cancel.
+ * Ye box screen ki tasveer mein nahi aata, aur ismein likha hua recording mein sirf samjhane ki tarah jaata hai.
+ */
+export function teacher(show = true) {
+  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  const width = 400;
+  const height = 232;
+  const w = new BrowserWindow({
+    x: area.x + area.width - width - 20, y: area.y + area.height - height - 20, width, height,
+    show: false, frame: false, transparent: true, resizable: false, minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, hasShadow: false, title: "Teach Sara",
+    webPreferences: { sandbox: true, preload: path.join(import.meta.dirname, "teach-preload.cjs") },
+  });
+  w.setAlwaysOnTop(true, "floating");
+  w.setContentProtection(true);
+  w.webContents.on("will-navigate", (e) => e.preventDefault());
+  w.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  w.loadFile(path.join(import.meta.dirname, "teach.html")).then(() => {
+    if (w.isDestroyed()) return;
+    if (show) w.showInactive();
+    showState();
+  }, () => {});
+  return w;
+}
+
+const fromBox = (event) => rec?.box && !rec.box.isDestroyed() && event.sender === rec.box.webContents;
+
+/** Likh kar samjhaya hua step: agle click se pehle ya pichhle ke baad, jis waqt likha usi jagah par. */
+export function note(text) {
+  const t = String(text ?? "").trim().slice(0, 1000);
+  if (!rec || !t) return false;
+  push(rec, { t: "note", at: secs(rec), text: t });
+  return true;
+}
+
+function showState() {
+  const s = state();
+  tell({ learning: s });
+  if (rec?.box && !rec.box.isDestroyed()) rec.box.webContents.send("teach", s);
 }
 
 const mine = () => new Set(BrowserWindow.getAllWindows().map((w) => w.getNativeWindowHandle().readBigUInt64LE(0).toString()));
@@ -70,7 +114,7 @@ const secs = (r) => Math.round((Date.now() - r.began) / 100) / 10;
 const push = (r, ev) => {
   if (r.events.length >= MAX_EVENTS) return;
   r.events.push(ev);
-  tell({ learning: state() });
+  if (r === rec) showState();
 };
 
 async function handle(r, ev) {
@@ -110,7 +154,7 @@ async function handle(r, ev) {
   }
 }
 
-export const state = () => (rec ? { on: true, name: rec.name, steps: rec.events.length, secs: Math.round((Date.now() - rec.began) / 1000) } : { on: false });
+export const state = () => (rec ? { on: true, name: rec.name, steps: rec.events.length, notes: rec.events.filter((e) => e.t === "note").length, secs: Math.round((Date.now() - rec.began) / 1000) } : { on: false });
 
 /** Seekhna shuru. name: kaam ka naam. */
 export function start(name) {
@@ -133,7 +177,8 @@ export function start(name) {
   });
   r.timer = setTimeout(() => rec === r && stop(true), MAX_MS);
   rec = r;
-  tell({ learning: state() });
+  if (!process.env.SARHA_HIDDEN) r.box = teacher();
+  showState();
   return { started: true };
 }
 
@@ -143,6 +188,7 @@ export async function stop(keep = true) {
   if (!r) return { error: "You were not learning anything." };
   rec = null;
   clearTimeout(r.timer);
+  if (r.box && !r.box.isDestroyed()) r.box.destroy();
   r.child.kill();
   await Promise.race([r.line, new Promise((res) => setTimeout(res, 4000))]);
   r.eye.kill();

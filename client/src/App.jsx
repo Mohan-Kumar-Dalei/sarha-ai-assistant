@@ -139,6 +139,7 @@ export default function App() {
     window.desktop?.onDesk?.((state) => {
       const { say, userName } = now.current;
       if (state.learning) return setLearning(state.learning.on ? state.learning : null);
+      if (state.endLesson) return now.current.endLesson(state.endLesson); // kaam ke upar wale chhote box ka Done/Cancel
       if (state.locked || !state.byMe) return;
       if (state.byMe === "attention") return say(`${userName} just unlocked the laptop. You had locked it because they were ignoring you; tease them sweetly now that they are back, and talk`, true);
       // Anjaan aadmi ki wajah se lock: PIN se khola, matlab Vicky hi hain. Photo dikhao.
@@ -169,6 +170,8 @@ export default function App() {
       setLearnBusy(false);
     }
   };
+
+  now.current.endLesson = endLesson;
 
   /** Chehra yaad karo; Settings bhi isi ka jawab dikhata hai. */
   const learnFace = async (name) => {
@@ -515,7 +518,7 @@ export default function App() {
           <div className="what">
             <strong>Learning: {learning.name}</strong>
             <span>
-              I'm watching your clicks and typing ({learning.steps} so far). Passwords are never kept. Say "ho gaya" or press Done.
+              I'm watching your clicks and typing ({learning.steps} so far). Explain each step out loud, or type it in the small box on your screen. Passwords are never kept. Say "ho gaya" or press Done.
             </span>
           </div>
           <button type="button" className="quiet" disabled={learnBusy} onClick={() => endLesson("cancel")}>

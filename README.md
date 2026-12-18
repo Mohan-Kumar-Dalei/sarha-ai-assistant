@@ -6,6 +6,7 @@ Sara is a desktop AI companion that talks with you by voice and sees you through
 - **Sees you**: recognises saved faces, notices smiles, laughter, sadness and anger, and guards your PC from strangers.
 - **Works for you**: researches the web, builds premium websites (React, MERN), opens apps and files, browses, and sets reminders.
 - **Watches your Gmail** (IMAP): tells you about new personal mail and finds or reads any mail you ask for. She replies (SMTP) only when you tell her to, and only after you press Allow on the full text.
+- **Learns your office work**: show her a task once and explain each step (by voice or in a small box on the screen). She then does it herself, link by link through a sheet, switching tabs on her own, and shows you a card before every save.
 - **Extras**: live gold, silver and currency rates, weather, News TV and singing.
 - **Animated HUDs**: Reactor, Orb, Wave, Threads, Gyro, Console and Iris, each with its own power-on animation.
 

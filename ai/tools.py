@@ -6,7 +6,7 @@ import logging
 import os
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import uuid4
 
 import httpx2
@@ -14,6 +14,7 @@ from google.genai import types
 
 import mail
 import project
+import rounds
 import screen
 import skills
 import work
@@ -68,11 +69,12 @@ _BASE = [
     ),
     _tool(
         "set_reminder",
-        "Set a reminder or alarm. Sara will speak up at that time.",
+        "Set a reminder or alarm. Sara will speak up at that time, even while resting in the background. Always give in_minutes or at. "
+        "For a mail: put who wrote and what to do in text, and use the time they say (or the mail's own deadline). If no time is known, ask them first.",
         ("text",),
-        text=(TEXT, "What to remind them of, a few words in their language"),
+        text=(TEXT, "What to remind them of, a few words in their language (for a mail: from whom and what to do)"),
         in_minutes=(types.Type.INTEGER, "For 'in 10 minutes' style requests"),
-        at=(TEXT, "For a clock time or date: local time as YYYY-MM-DDTHH:MM"),
+        at=(TEXT, "For a clock time or date: local time as YYYY-MM-DDTHH:MM (a date alone means 9 in the morning)"),
         repeat=(TEXT, "daily or weekly; leave out for once"),
     ),
     _tool("list_reminders", "See the reminders that are set, with their ids."),
@@ -242,7 +244,7 @@ _BASE += [
         "start_learning",
         "Start watching the user do one of their office/PC tasks, so you learn it and can do it yourself later, their way. "
         "For 'ye kaam seekho', 'dekho main kaise karta hoon', 'main sikhata hoon', 'learn this', and when they offer to show you a part you got stuck on. "
-        "You then see every click, what they type (never passwords) and the screen, and hear what they explain, until they say it is done.",
+        "You then see every click, what they type (never passwords) and the screen, and hear or read what they explain step by step, until they say it is done.",
         ("name",),
         name=(TEXT, "What the task is, in a few English words, as they said it (e.g. 'GST invoice in Tally', 'daily sales report mail')"),
         improves=(TEXT, "Only when they are showing again a task you already know (to fix or add to it): that skill's name"),
@@ -255,11 +257,16 @@ _BASE += [
     _tool(
         "do_skill",
         "Do one of the office tasks the user taught you, by yourself on their PC, the way they showed you. Use it whenever what they ask matches a task you learned "
-        "(see list_skills); for anything else use use_computer. Runs in the background; you see the screen yourself.",
+        "(see list_skills); for anything else use use_computer. Runs in the background; you see the screen yourself. "
+        "A task that repeats for every link or row goes through the whole list by itself, one by one, and shows them a card before every save. "
+        "If it stopped before, calling it again goes on from where it stopped ('aage karo', 'continue', or their answer to what should be changed).",
         ("skill",),
         skill=(TEXT, "Which learned task: its name or what they said"),
         details=(TEXT, "Everything they told you for this time, in English, with exact names, numbers, dates, emails (e.g. 'Party name: Sharma Traders, amount 12500')"),
         replaces=(types.Type.BOOLEAN, "true if this replaces what you are doing on the PC right now"),
+        count=(types.Type.INTEGER, "Only for a task that repeats: how many items to do now, if they said a number ('10 link karo'); otherwise 0"),
+        skip=(types.Type.BOOLEAN, "true only if they said to leave the item you stopped at and go on with the next one"),
+        restart=(types.Type.BOOLEAN, "true only if they said to start the list fresh, forgetting how far you got"),
     ),
     _tool(
         "fix_skill",
@@ -478,7 +485,7 @@ async def _run_tool(client, name: str, args: dict | None, language: str, user: s
         if name in ("make_project", "change_project", "run_project", "list_projects"):
             return None, await _project_tool(client, name, args)
         if name in ("start_learning", "stop_learning", "do_skill", "fix_skill", "list_skills", "forget_skill"):
-            return None, await _skill_tool(client, name, args, user, on_ask, ask_first)
+            return None, await _skill_tool(client, name, args, user, on_ask, ask_first, language)
         if name == "close_view":
             what = str(args.get("what") or "all").lower().replace(" ", "_")
             shut = []
@@ -507,7 +514,10 @@ async def _run_tool(client, name: str, args: dict | None, language: str, user: s
         if name in SLOW:
             return None, await _slow(client, name, args, language)
         if name == "set_reminder":
-            return None, await node(name, **{**args, "at": _when(args)})
+            at = _when(args)
+            if not at:
+                return None, {"error": "No time was given. Ask them when to remind them (a time, a day, or in how many minutes), then set it."}
+            return None, await node(name, **{**{k: v for k, v in args.items() if k != "in_minutes"}, "at": at})
         if name in ("remember", "list_reminders", "cancel_reminder", "open_browser", "remember_face", "recall"):
             return None, await node(name, **args)
     except Exception as exc:
@@ -601,7 +611,7 @@ async def _project_tool(client, name: str, args: dict) -> dict:
     return got
 
 
-async def _skill_tool(client, name: str, args: dict, user: str, on_ask, ask_first: bool) -> dict:
+async def _skill_tool(client, name: str, args: dict, user: str, on_ask, ask_first: bool, language: str = "English") -> dict:
     """Vicky ka kaam seekhna aur karna (skills.py, electron/learn.js)."""
     if name == "list_skills":
         found = [skills.brief(s) for s in skills.all_skills()]
@@ -615,8 +625,9 @@ async def _skill_tool(client, name: str, args: dict, user: str, on_ask, ask_firs
         skills.current = {"began": time.monotonic(), "said": [], "improves": old["id"] if old else None, "name": title}
         return {
             "started": True,
-            "now": "You are watching now. Tell them in one short line to do it the normal way and explain while doing it if they like, and to say 'ho gaya' when finished. "
-            "Then stay quiet while they work: do not call any other tool, do not comment on each step; at most 'hmm' or 'okay' if they ask you something.",
+            "now": "You are watching now. Tell them in one or two short lines: do it the normal way and explain each step, by speaking or in the small box on their screen (what you look at, when something is wrong, what you do then); "
+            "if it is a list of links or rows, one or two are enough; say 'ho gaya' when finished. Then listen while they teach you: do not call any other tool. When they explain something, answer with one or two words "
+            "('samajh gayi', 'okay'); only if it is really unclear, ask ONE short question about exactly that. Never comment on clicks.",
         }
     if name == "stop_learning":
         cur, skills.current = skills.current, None
@@ -639,9 +650,12 @@ async def _skill_tool(client, name: str, args: dict, user: str, on_ask, ask_firs
             "learned": s["title"],
             "steps": [st["do"] for st in s["steps"]],
             "needs_each_time": [i["name"] for i in s.get("inputs", [])],
+            **({"repeats_for_every": s["repeat"]["item"], "from": s["repeat"]["where"]} if s.get("repeat") else {}),
+            "their_rules": s.get("rules", []),
+            "asks_before": [st["do"] for st in s["steps"] if st.get("save")],
             "unclear": s.get("unclear", []),
             "now": "Tell them happily that you learned it: its name, and the main steps in very few words (not every step). Say which details you will ask for each time. "
-            "If unclear has questions, ask the first one now; their answer goes to fix_skill. Say they can just ask you to do it next time, and can check or edit it in Settings, Skills.",
+            "If it repeats, say you will go through the list yourself and show them before every save. If unclear has questions, ask the first one now; their answer goes to fix_skill. Say they can just ask you to do it next time, and can check or edit it in Settings, Skills.",
         }
     s = skills.find(str(args.get("skill") or ""))
     if not s:
@@ -660,10 +674,33 @@ async def _skill_tool(client, name: str, args: dict, user: str, on_ask, ask_firs
         return {"updated": new["title"], "steps": [st["do"] for st in new["steps"]], "now": "Tell them in a few words that you changed it their way."}
     # do_skill
     details = str(args.get("details") or "").strip()
-    if need := skills.missing(s, details):
+    repeats = bool(s.get("repeat"))
+    if not (repeats and args.get("restart") is not True and rounds.unfinished(s)) and (need := skills.missing(s, details)):
         return {"need": [i["ask"] for i in need], "examples": {i["name"]: i.get("example", "") for i in need}, "now": "Ask them for all of these in one short question, then call do_skill again with details."}
     if args.get("replaces") is True:
         screen.replace("pc")
+    if repeats:
+        async def whole() -> dict:
+            async with _shown("do_skill", s["title"]) as report:
+                got = await screen.do_task(client, node, s["title"], user, on_ask, ask_first, "pc", report, go=lambda there: rounds.run(
+                    client, there, s, details, user, on_ask, ask_first, report, int(args.get("count") or 0), args.get("skip") is True, args.get("restart") is True))
+            if got.get("done"):
+                skills.done_once(s["id"])
+            elif got.get("now") and not got.get("result") and not got.get("error"):  # "ruko" kaha
+                got["now"] += " How far you got is kept: if they say to go on, call do_skill again."
+            return {**got, "task": s["title"]}
+
+        if on_ask:  # call: peeche chalta hai aur khatam hone par Sara khud bataati hai
+            return await whole()
+
+        async def later():  # chat: ghanton chal sakta hai, isliye jawab baad mein chat mein aata hai
+            got = await whole()
+            if text := got.get("result") or got.get("error"):
+                await node("card", text=await work.in_language(client, text, language))
+
+        start_job(later())
+        return {"started": True, "now": "It has started on their PC and runs by itself. Say in a line or two: you go through the list one by one, a card comes before every save and nothing is saved until they press Save, "
+                "Esc or 'ruko' stops you, and you write here when you stop or finish. Do not say anything is done yet."}
     async with _shown("do_skill", s["title"]) as report:
         got = await screen.do_task(client, node, skills.task(s, details, user), user, on_ask, ask_first, "pc", report, long=True, guide=skills.guide(s))
     got["task"] = s["title"]
@@ -703,13 +740,30 @@ async def _shown(kind: str, title: str):
 
 
 def _when(args: dict) -> str:
+    """Reminder ka waqt (ISO). Kayi roop chalte hain: minute, poora waqt, sirf tareekh (subah 9), sirf ghadi (aaj, beet gaya to kal). Na mile to ""."""
     now = datetime.now().astimezone()
-    if args.get("in_minutes"):
-        at = datetime.fromtimestamp(now.timestamp() + int(args["in_minutes"]) * 60).astimezone()
-    else:
-        at = datetime.fromisoformat(str(args["at"]))
-        at = at.astimezone() if at.tzinfo is None else at
-    return at.isoformat()
+    try:
+        minutes = float(str(args.get("in_minutes") or 0).strip() or 0)
+    except ValueError:
+        minutes = 0
+    if minutes > 0:
+        return datetime.fromtimestamp(now.timestamp() + minutes * 60).astimezone().isoformat()
+    raw = " ".join(str(args.get("at") or "").replace("Z", "+00:00").split())
+    if not raw:
+        return ""
+    try:
+        if re.fullmatch(r"\d{1,2}:\d{2}(:\d{2})?", raw):  # sirf ghadi
+            h, m = (int(x) for x in raw.split(":")[:2])
+            at = now.replace(hour=h, minute=m, second=0, microsecond=0)
+            if at < now:
+                at += timedelta(days=1)
+            return at.isoformat()
+        at = datetime.fromisoformat(raw)
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):  # sirf tareekh: subah 9 baje
+            at = at.replace(hour=9)
+        return (at.astimezone() if at.tzinfo is None else at).isoformat()
+    except ValueError:
+        return ""
 
 
 async def _slow(client, name: str, args: dict, language: str) -> dict:

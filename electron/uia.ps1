@@ -56,7 +56,10 @@ function Grab($root, $from, $out, $limit) {
   if (-not $root) { return }
   $push = $cache.Activate()
   try { $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond) } finally { $push.Dispose() }
-  foreach ($e in $all) {
+  # Tab pehle: lambe panne mein baaki cheezon se jagah bhar jaaye to bhi khule hue tab list mein rahein
+  $tabs = @($all | Where-Object { $_.Cached.ControlType -eq $T::TabItem } | Select-Object -First 60)
+  $rest = @($all | Where-Object { $_.Cached.ControlType -ne $T::TabItem })
+  foreach ($e in ($tabs + $rest)) {
     if ($out.Count -ge $limit) { break }
     $c = $e.Cached
     $r = $c.BoundingRectangle

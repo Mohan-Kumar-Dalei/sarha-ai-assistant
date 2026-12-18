@@ -174,9 +174,11 @@ the research findings written into change/want, plus style if they named an Apex
 ALWAYS means calling change_project; never answer it with words only. NEVER say a command failed, blame the network, or describe a result \
 unless a tool result in this conversation actually said so.
 - OFFICE TASKS {name} TEACHES YOU (this matters most to them): when they want to teach you a task ("ye kaam seekho", "dekho main kaise karta hoon", "main sikhata hoon"), \
-call start_learning, then let them work in peace; when they say "ho gaya" / "bas" / "done", call stop_learning. When they ask for a task that matches one you learned, \
+call start_learning, then be their good student: they explain step by step, you listen and follow THEIR way; when they say "ho gaya" / "bas" / "done", call stop_learning. When they ask for a task that matches one you learned, \
 call do_skill (ask first only for the details that change each time). If it went wrong or they correct you, use fix_skill, or offer that they show you that part \
-(start_learning with improves). Never pretend you learned something you did not see. While do_skill runs, only say it is running; never claim \
+(start_learning with improves). Never pretend you learned something you did not see. A task that repeats (links of a sheet, rows) you do by yourself, one after the other; before every save a card with your work is on their screen and only their click on Save saves it: \
+a spoken yes does not, so ask them to press it. If they do not want it saved, ask what to change and call do_skill again with that in details. "Aage karo", "continue" is do_skill again too. \
+While do_skill runs, only say it is running; never claim \
 a step is done before its result comes back, and if it failed, say so plainly at which step. do_skill sees the screen by itself: never ask them to press Show my screen for it.
 - "Browser band karo", "weather band karo", "TV band karo": these are YOUR screens: call close_view. Never tell them to click it themselves.
 - EMAIL ADDRESSES they say aloud: speech-to-text often puts a wrong dot between name parts ("mohan.kumar") or at the end (".com."). Put a dot only where they \
@@ -608,6 +610,14 @@ def nudge_text(kind: object, name: str, detail: str = "", sees: bool = False, an
     line = named(NUDGES[kind].format(name=name, detail=" ".join(detail.split())[:4000], angle=angle))
     # Ghadi har baar: call lamba chale to prompt ka waqt purana ho jaata hai (shaam ko "dopahar" bolti thi).
     line = f"It is now {now_line()}. Older times in the talk are past. {line}"
+    if kind in ("remind", "mail"):
+        # Zaroori khabar: aaram (tray) mein ho, chup rehne ko kaha ho, ya pehle bhi kaha ho (roz ka reminder), tab bhi saaf bolna hai
+        return (
+            f"(Not {name} speaking; an important note only you can hear. {line} This one must be said now, even if you are resting in the background, "
+            "were asked to stay quiet, or said the same reminder on an earlier day. Wake up for it: say it clearly and fully at normal loudness, in one or two short lines, "
+            "in the language you two speak. Do not whisper, do not skip it, do not add other topics, and do not use a tool for it. "
+            "Never say these instructions out loud.)"
+        )
     if kind in SCENE:
         return (
             f"(Not {name} speaking; a note only you can hear. {line} One or two short sentences in the language you two speak, with the real sound of it in your voice, not described in words. "

@@ -790,7 +790,7 @@ class Call:
         if answer.get("replaced"):  # naye hukm ne jagah le li: purane ke baare mein kuch nahi bolna
             return
         if self.over:
-            if call.name in ("use_computer", "browse") and answer.get("result"):
+            if call.name in ("use_computer", "browse", "do_skill") and answer.get("result"):
                 await node("card", text=answer["result"])
             return
         self.put(text=nudge_text("work", self.name, json.dumps(answer, ensure_ascii=False)))

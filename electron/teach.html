@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'" />
+<title>Teach Sara</title>
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; color: #e8f2f6; font: 400 15px/1.4 "Segoe UI", "Nirmala UI", sans-serif; user-select: none; }
+  main { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; height: calc(100% - 12px); margin: 6px; padding: 12px 14px 14px; border: 1px solid #2b4553; border-radius: 16px; background: #0a1119; box-shadow: 0 4px 6px rgb(0 0 0 / 0.4); }
+  header { display: flex; align-items: center; gap: 8px; cursor: move; -webkit-app-region: drag; }
+  header i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #ff6b6b; }
+  h1 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font: inherit; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  header span, #said { color: #8fa5b0; font-size: 13px; }
+  textarea { flex: 1; min-height: 0; padding: 8px 10px; border: 1px solid #2b4553; border-radius: 10px; background: #101b26; color: inherit; font: inherit; resize: none; user-select: text; }
+  textarea::placeholder { color: #8fa5b0; }
+  textarea:focus-visible, button:focus-visible { outline: 2px solid #4fd8ff; outline-offset: 1px; }
+  #said { min-height: 18px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  div { display: flex; gap: 8px; }
+  button { min-height: 36px; padding: 0 14px; border: 1px solid #2b4553; border-radius: 99px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+  button:hover { border-color: #4fd8ff; }
+  #add { flex: 1; }
+  #done { border-color: #4fd8ff; background: #4fd8ff; color: #041016; }
+  button:disabled { opacity: 0.45; cursor: default; }
+</style>
+<main>
+  <header><i></i><h1 id="name">Teaching Sara</h1><span id="count"></span></header>
+  <textarea id="text" maxlength="1000" aria-label="Explain this step" placeholder="Explain this step: what you look at, what you do, and why"></textarea>
+  <p id="said" role="status">You can also explain out loud in a call.</p>
+  <div><button id="cancel">Cancel</button><button id="add" disabled>Add step note</button><button id="done">Done</button></div>
+</main>
+<script src="teach.js"></script>
+</html>

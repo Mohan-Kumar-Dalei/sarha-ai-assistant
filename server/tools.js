@@ -70,9 +70,9 @@ const run = {
     return { started: true, now: "The camera is learning the face; it takes a few seconds and the app shows when it is done. Ask them to look at the camera." };
   },
   /** Arrow dikhana, ya user ke "Allow" par click/type. */
-  async hand({ act, where, n, x, y, label, text, key, enter, ask, why, keep }) {
-    const job = { act: String(act), where: where === "web" ? "web" : "pc", n: Number.isInteger(n) && n > 0 && n < 1000 ? n : 0, x, y, ask: ask !== false, why: String(why ?? "").slice(0, 140), label: String(label ?? "").slice(0, 80), text: String(text ?? "").slice(0, 1500), key: String(key ?? "").slice(0, 30), enter: enter === true, keep: keep !== false };
-    return (await askApp({ type: "hand", job }, 120_000)) ?? { error: "This only works in the Sara desktop app." };
+  async hand({ act, where, n, x, y, label, text, key, enter, ask, why, keep, sharp, save, about }) {
+    const job = { act: String(act), where: where === "web" ? "web" : "pc", n: Number.isInteger(n) && n > 0 && n < 1000 ? n : 0, x, y, ask: ask !== false, why: String(why ?? "").slice(0, 140), label: String(label ?? "").slice(0, 80), text: String(text ?? "").slice(0, 1500), key: String(key ?? "").slice(0, 30), enter: enter === true, keep: keep !== false, sharp: sharp === true, save: save === true, about: String(about ?? "").slice(0, 4000) };
+    return (await askApp({ type: "hand", job }, save === true ? 11 * 60_000 : 120_000)) ?? { error: "This only works in the Sara desktop app." };
   },
   /** Folder/file banana ya kholna (electron/files.js). */
   async files({ op, path, text, replace, open_with: how }) {

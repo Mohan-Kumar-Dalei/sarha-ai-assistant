@@ -752,8 +752,9 @@ function Skills({ mind, onError, onClose }) {
       <section>
         <h4>Teach Sara a task</h4>
         <p className="hint">
-          Do the task once on your PC while Sara watches; explain out loud if you like. She keeps your clicks, typing and screen pictures on this PC (never passwords), and next
-          time you just ask: "invoice bana do". You can also say "ye kaam seekho" to her.
+          Do the task once on your PC while Sara watches, and explain each step: out loud in a call, or in the small box that stays on your screen. If it is a list of links or rows,
+          one or two are enough; she then goes through the rest herself and shows you before every save. Your clicks, typing and screen pictures stay on this PC and go to Google's
+          Gemini only so she can understand the task. Passwords are never kept.
         </p>
         <div className="add">
           <input value={name} maxLength={80} placeholder="Task name, e.g. GST invoice in Tally" onChange={(e) => setName(e.target.value)} aria-label="Task name" />
@@ -775,13 +776,25 @@ function Skills({ mind, onError, onClose }) {
                 <button type="button" className="head" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
                   <strong>{s.title}</strong>
                   <small>
-                    {s.steps.length} steps{s.app ? ` · ${s.app}` : ""} · {s.times_done ? `done ${s.times_done} time${s.times_done > 1 ? "s" : ""}` : "not done yet"} · learned {when(s.created)}
+                    {s.steps.length} steps{s.repeat ? ` for ${s.repeat.item}` : ""}{s.app ? ` · ${s.app}` : ""} · {s.times_done ? `done ${s.times_done} time${s.times_done > 1 ? "s" : ""}` : "not done yet"} · learned {when(s.created)}
                   </small>
                 </button>
                 {open === s.id && (
                   <div className="body">
                     {s.summary && <p>{s.summary}</p>}
                     {s.when && <p className="hint">Ask for it like: {s.when}</p>}
+                    {s.repeat && (
+                      <p className="hint">
+                        Repeats for {s.repeat.item}
+                        {s.repeat.where ? `, from ${s.repeat.where}` : ""}. Stops when: {s.repeat.stop || "the list ends"}.
+                      </p>
+                    )}
+                    {s.progress && (
+                      <p className="hint">
+                        Not finished yet: {s.progress.finished} done{s.progress.skipped ? `, ${s.progress.skipped} left out` : ""}
+                        {s.progress.on ? `, stopped at ${s.progress.on}` : ""}. Ask her to go on.
+                      </p>
+                    )}
                     {s.inputs?.length > 0 && <p className="hint">She asks each time: {s.inputs.map((i) => i.name).join(", ")}</p>}
                     {editing?.id === s.id ? (
                       <>
@@ -815,11 +828,21 @@ function Skills({ mind, onError, onClose }) {
                             {st.picture && <img src={skillPic(s.id, st.picture)} alt={`Step ${i + 1} on the screen`} loading="lazy" />}
                             <span>
                               {st.do}
-                              {st.careful && <small> (asks you first)</small>}
+                              {st.save ? <small> (shows you and asks before saving)</small> : st.careful && <small> (careful step)</small>}
                             </span>
                           </li>
                         ))}
                       </ol>
+                    )}
+                    {s.rules?.length > 0 && (
+                      <>
+                        <p className="hint">How she decides, from what you explained:</p>
+                        <ul className="rules">
+                          {s.rules.map((r) => (
+                            <li key={r}>{r}</li>
+                          ))}
+                        </ul>
+                      </>
                     )}
                     {s.tips?.length > 0 && (
                       <p className="hint">
